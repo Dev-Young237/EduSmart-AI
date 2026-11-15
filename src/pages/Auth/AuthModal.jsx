@@ -1,0 +1,470 @@
+import React, { useState } from "react";
+import { Modal } from "../../components/common/Modal";
+import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
+import { useNotification } from "../../context/NotificationContext";
+import { BookOpen, CheckCircle2, ShieldCheck, Mail, Lock, User, School, Sparkles } from "lucide-react";
+
+export function AuthModal() {
+  const { authModal, closeAuthModal, login, register, verifyAccount } = useAuth();
+  const { t } = useLanguage();
+  const { showToast } = useNotification();
+
+  const [view, setView] = useState(authModal.view || "login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [system, setSystem] = useState("Anglophone");
+  const [level, setLevel] = useState("GCE O Level");
+  const [school, setSchool] = useState("");
+  const [verifyCode, setVerifyCode] = useState(["", "", "", "", "", ""]);
+  const [forgotEmail, setForgotEmail] = useState("");
+
+  // Keep internal view in sync with authModal view
+  React.useEffect(() => {
+    if (authModal.view) {
+      setView(authModal.view);
+    }
+  }, [authModal.view]);
+
+  const handleLoginSubmit = (e) => {
+    e.preventDefault();
+    if (!email) {
+      showToast("Please enter your email", "warning");
+      return;
+    }
+    login(email, password);
+    showToast(`Welcome back, ${email.split("@")[0]}!`);
+  };
+
+  const handleRegisterSubmit = (e) => {
+    e.preventDefault();
+    if (!name || !email) {
+      showToast("Please fill in your name and email", "warning");
+      return;
+    }
+    register({ name, email, system, level, school });
+    showToast("Verification code sent to your email!");
+  };
+
+  const handleVerifySubmit = (e) => {
+    e.preventDefault();
+    const code = verifyCode.join("");
+    if (code.length < 6) {
+      showToast("Please enter all 6 digits", "warning");
+      return;
+    }
+    verifyAccount(code);
+    showToast("Account verified successfully! Welcome to EduSmart AI.");
+  };
+
+  const handleForgotSubmit = (e) => {
+    e.preventDefault();
+    if (!forgotEmail) {
+      showToast("Please enter your email address", "warning");
+      return;
+    }
+    showToast("Recovery link dispatched to " + forgotEmail);
+    setView("login");
+  };
+
+  const handleCodeChange = (index, value) => {
+    if (value.length > 1) value = value.slice(-1);
+    const newCode = [...verifyCode];
+    newCode[index] = value;
+    setVerifyCode(newCode);
+
+    // Auto focus next input
+    if (value && index < 5) {
+      const nextInput = document.getElementById(`digit-${index + 1}`);
+      if (nextInput) nextInput.focus();
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={authModal.isOpen}
+      onClose={closeAuthModal}
+      title={
+        view === "login"
+          ? t("auth.welcomeBack")
+          : view === "register"
+          ? t("auth.registerTitle")
+          : view === "verify"
+          ? t("auth.verifyAccount")
+          : t("auth.resetPassword")
+      }
+      subtitle={
+        view === "login"
+          ? t("auth.welcomeSub")
+          : view === "register"
+          ? t("auth.registerSub")
+          : view === "verify"
+          ? t("auth.verifyCodeDesc")
+          : t("auth.resetInstructions")
+      }
+      maxWidth="460px"
+    >
+      {/* LOGIN VIEW */}
+      {view === "login" && (
+        <form onSubmit={handleLoginSubmit} style={{ display: "grid", gap: "14px" }}>
+          <div>
+            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "6px" }}>
+              {t("auth.email")}
+            </label>
+            <div style={{ position: "relative" }}>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="samuel.peniel@edusmart.cm"
+                required
+                style={{
+                  width: "100%",
+                  padding: "10px 12px 10px 36px",
+                  borderRadius: "9px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px"
+                }}
+              />
+              <Mail size={16} color="#94a3b8" style={{ position: "absolute", left: "12px", top: "12px" }} />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+              <label style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>
+                {t("auth.password")}
+              </label>
+              <button
+                type="button"
+                onClick={() => setView("forgot")}
+                style={{ fontSize: "11px", fontWeight: 700, color: "#3478f6", background: "none", border: "none" }}
+              >
+                {t("auth.forgotPassword")}
+              </button>
+            </div>
+            <div style={{ position: "relative" }}>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+                style={{
+                  width: "100%",
+                  padding: "10px 12px 10px 36px",
+                  borderRadius: "9px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px"
+                }}
+              />
+              <Lock size={16} color="#94a3b8" style={{ position: "absolute", left: "12px", top: "12px" }} />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            style={{
+              backgroundColor: "#3478f6",
+              color: "#ffffff",
+              padding: "11px",
+              borderRadius: "9px",
+              fontWeight: 700,
+              fontSize: "13px",
+              marginTop: "6px",
+              boxShadow: "0 4px 12px rgba(52, 120, 246, 0.25)"
+            }}
+          >
+            {t("auth.signIn")}
+          </button>
+
+          <div style={{ textAlign: "center", fontSize: "12px", color: "#64748b", marginTop: "8px" }}>
+            {t("auth.noAccount")}{" "}
+            <button
+              type="button"
+              onClick={() => setView("register")}
+              style={{ fontWeight: 700, color: "#3478f6", background: "none", border: "none" }}
+            >
+              {t("auth.signUp")}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* REGISTER VIEW */}
+      {view === "register" && (
+        <form onSubmit={handleRegisterSubmit} style={{ display: "grid", gap: "12px" }}>
+          <div>
+            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "5px" }}>
+              {t("auth.fullName")}
+            </label>
+            <div style={{ position: "relative" }}>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Samuel Peniel Ngu"
+                required
+                style={{
+                  width: "100%",
+                  padding: "9px 12px 9px 36px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px"
+                }}
+              />
+              <User size={15} color="#94a3b8" style={{ position: "absolute", left: "12px", top: "11px" }} />
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "5px" }}>
+              {t("auth.email")}
+            </label>
+            <div style={{ position: "relative" }}>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="samuel.student@gmail.com"
+                required
+                style={{
+                  width: "100%",
+                  padding: "9px 12px 9px 36px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px"
+                }}
+              />
+              <Mail size={15} color="#94a3b8" style={{ position: "absolute", left: "12px", top: "11px" }} />
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <div>
+              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "5px" }}>
+                {t("auth.educationSystem")}
+              </label>
+              <select
+                value={system}
+                onChange={(e) => {
+                  const newSys = e.target.value;
+                  setSystem(newSys);
+                  setLevel(newSys === "Anglophone" ? "GCE O Level" : "BEPC");
+                }}
+                style={{
+                  width: "100%",
+                  padding: "9px 10px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "11px",
+                  fontWeight: 600
+                }}
+              >
+                <option value="Anglophone">Anglophone (GCE)</option>
+                <option value="Francophone">Francophone (OBC/DECC)</option>
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "5px" }}>
+                {t("auth.examLevel")}
+              </label>
+              <select
+                value={level}
+                onChange={(e) => setLevel(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "9px 10px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "11px",
+                  fontWeight: 600
+                }}
+              >
+                {system === "Anglophone" ? (
+                  <>
+                    <option value="GCE O Level">GCE Ordinary Level</option>
+                    <option value="GCE A Level">GCE Advanced Level</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="BEPC">BEPC (3ème)</option>
+                    <option value="Probatoire">Probatoire (Première)</option>
+                    <option value="Baccalauréat">Baccalauréat (Terminale)</option>
+                  </>
+                )}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "5px" }}>
+              School / Lycée (Optional)
+            </label>
+            <div style={{ position: "relative" }}>
+              <input
+                type="text"
+                value={school}
+                onChange={(e) => setSchool(e.target.value)}
+                placeholder="e.g. GBHS Bamenda / Lycée Général Leclerc"
+                style={{
+                  width: "100%",
+                  padding: "9px 12px 9px 36px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px"
+                }}
+              />
+              <School size={15} color="#94a3b8" style={{ position: "absolute", left: "12px", top: "11px" }} />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            style={{
+              backgroundColor: "#3478f6",
+              color: "#ffffff",
+              padding: "11px",
+              borderRadius: "9px",
+              fontWeight: 700,
+              fontSize: "13px",
+              marginTop: "4px",
+              boxShadow: "0 4px 12px rgba(52, 120, 246, 0.25)"
+            }}
+          >
+            {t("auth.signUp")}
+          </button>
+
+          <p style={{ fontSize: "10px", color: "#94a3b8", textAlign: "center", margin: 0 }}>
+            {t("auth.termsAgree")}
+          </p>
+
+          <div style={{ textAlign: "center", fontSize: "12px", color: "#64748b" }}>
+            {t("auth.haveAccount")}{" "}
+            <button
+              type="button"
+              onClick={() => setView("login")}
+              style={{ fontWeight: 700, color: "#3478f6", background: "none", border: "none" }}
+            >
+              {t("auth.signIn")}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* VERIFY CODE VIEW */}
+      {view === "verify" && (
+        <form onSubmit={handleVerifySubmit} style={{ display: "grid", gap: "18px" }}>
+          <div style={{ display: "flex", justifyContent: "center", gap: "8px" }}>
+            {verifyCode.map((digit, idx) => (
+              <input
+                key={idx}
+                id={`digit-${idx}`}
+                type="text"
+                maxLength={1}
+                value={digit}
+                onChange={(e) => handleCodeChange(idx, e.target.value)}
+                style={{
+                  width: "42px",
+                  height: "48px",
+                  textAlign: "center",
+                  fontSize: "20px",
+                  fontWeight: 800,
+                  borderRadius: "10px",
+                  border: "2px solid #cbd5e1",
+                  backgroundColor: "#f8fafc"
+                }}
+              />
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            style={{
+              backgroundColor: "#10b981",
+              color: "#ffffff",
+              padding: "11px",
+              borderRadius: "9px",
+              fontWeight: 700,
+              fontSize: "13px",
+              boxShadow: "0 4px 12px rgba(16, 185, 129, 0.25)"
+            }}
+          >
+            {t("auth.verifyBtn")}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => showToast("A fresh verification code was sent to your email!")}
+            style={{
+              fontSize: "11px",
+              fontWeight: 700,
+              color: "#3478f6",
+              background: "none",
+              border: "none",
+              textAlign: "center"
+            }}
+          >
+            Didn't receive code? Resend
+          </button>
+        </form>
+      )}
+
+      {/* FORGOT PASSWORD VIEW */}
+      {view === "forgot" && (
+        <form onSubmit={handleForgotSubmit} style={{ display: "grid", gap: "14px" }}>
+          <div>
+            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "6px" }}>
+              {t("auth.email")}
+            </label>
+            <input
+              type="email"
+              value={forgotEmail}
+              onChange={(e) => setForgotEmail(e.target.value)}
+              placeholder="Enter your registered email"
+              required
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "9px",
+                border: "1px solid #cbd5e1",
+                fontSize: "12px"
+              }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            style={{
+              backgroundColor: "#3478f6",
+              color: "#ffffff",
+              padding: "11px",
+              borderRadius: "9px",
+              fontWeight: 700,
+              fontSize: "13px"
+            }}
+          >
+            {t("auth.sendResetLink")}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setView("login")}
+            style={{
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "#64748b",
+              background: "none",
+              border: "none",
+              textAlign: "center"
+            }}
+          >
+            Back to Sign In
+          </button>
+        </form>
+      )}
+    </Modal>
+  );
+}
