@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
 
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     const savedAuth = localStorage.getItem("edusmart_auth");
-    return savedAuth !== null ? JSON.parse(savedAuth) : true;
+    return savedAuth !== null ? JSON.parse(savedAuth) : false;
   });
 
   const [authModal, setAuthModal] = useState({

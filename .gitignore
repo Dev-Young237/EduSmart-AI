@@ -28,3 +28,7 @@ dist-ssr
 .env.production
 .env.development
 .env.local
+
+# Production build output (built by CI/Vercel)
+dist/
+dist-ssr/
