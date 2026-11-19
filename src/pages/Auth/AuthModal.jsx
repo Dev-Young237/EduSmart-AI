@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Modal } from "../../components/common/Modal";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -6,9 +7,16 @@ import { useNotification } from "../../context/NotificationContext";
 import { BookOpen, CheckCircle2, ShieldCheck, Mail, Lock, User, School, Sparkles } from "lucide-react";
 
 export function AuthModal() {
-  const { authModal, closeAuthModal, login, register, verifyAccount } = useAuth();
+  const { authModal, closeAuthModal, login, register, verifyAccount, user } = useAuth();
   const { t } = useLanguage();
   const { showToast } = useNotification();
+  const navigate = useNavigate();
+
+  const redirectByRole = (role) => {
+    if (role === "super_admin")    return navigate("/admin");
+    if (role === "academic_admin") return navigate("/academic");
+    navigate("/dashboard");
+  };
 
   const [view, setView] = useState(authModal.view || "login");
   const [email, setEmail] = useState("");
@@ -33,8 +41,9 @@ export function AuthModal() {
       showToast("Please enter your email", "warning");
       return;
     }
-    login(email, password);
+    const result = login(email, password);
     showToast(`Welcome back, ${email.split("@")[0]}!`);
+    redirectByRole(result?.role || "student");
   };
 
   const handleRegisterSubmit = (e) => {
@@ -56,6 +65,7 @@ export function AuthModal() {
     }
     verifyAccount(code);
     showToast("Account verified successfully! Welcome to EduSmart AI.");
+    redirectByRole(user?.role || "student");
   };
 
   const handleForgotSubmit = (e) => {

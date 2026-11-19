@@ -1,5 +1,5 @@
 import React, { Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LearningProvider } from "./context/LearningContext";
@@ -33,26 +33,22 @@ import { useNotification } from "./context/NotificationContext";
 import "./styles.css";
 
 // ─────────────────────────────────────────────────────────────────
-// Student shell wraps the full layout (sidebar + topbar + content)
+// Student shell — sidebar + topbar + page content.
+// Navigation is URL-driven via react-router-dom (useNavigate/useLocation).
+// Sidebar and Topbar self-manage their active state from the URL.
 // ─────────────────────────────────────────────────────────────────
 function StudentShell({ children }) {
-  const [currentPage, setCurrentPage] = React.useState("Dashboard");
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const { toast } = useNotification();
 
-  // Map URL-based page prop to sidebar state when child passes it
   return (
     <div className="app-shell">
       <Sidebar
-        currentPage={currentPage}
-        setPage={setCurrentPage}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
       />
       <main className="main-area">
         <Topbar
-          currentPage={currentPage}
-          setPage={setCurrentPage}
           setMobileOpen={setMobileOpen}
         />
         <div className="page-content animate-fade-in">
@@ -86,6 +82,24 @@ function PageLoader() {
 }
 
 // ─────────────────────────────────────────────────────────────────
+// LandingWrapper — gives LandingPage access to useNavigate
+// (must be inside BrowserRouter, so we cannot use navigate in AppRouter directly)
+// ─────────────────────────────────────────────────────────────────
+function LandingWrapper() {
+  const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuth();
+
+  const handleEnterApp = () => {
+    if (!isAuthenticated) return; // AuthModal will open from LandingPage
+    if (user?.role === "super_admin")    return navigate("/admin");
+    if (user?.role === "academic_admin") return navigate("/academic");
+    navigate("/dashboard");
+  };
+
+  return <LandingPage onEnterApp={handleEnterApp} />;
+}
+
+// ─────────────────────────────────────────────────────────────────
 // Router — decides which dashboard based on role
 // ─────────────────────────────────────────────────────────────────
 function AppRouter() {
@@ -96,9 +110,9 @@ function AppRouter() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Public */}
-          <Route path="/" element={<LandingPage onEnterApp={() => {}} />} />
-          <Route path="/login"    element={<LandingPage onEnterApp={() => {}} />} />
-          <Route path="/register" element={<LandingPage onEnterApp={() => {}} />} />
+          <Route path="/"         element={<LandingWrapper />} />
+          <Route path="/login"    element={<LandingWrapper />} />
+          <Route path="/register" element={<LandingWrapper />} />
 
           {/* Super Admin */}
           <Route path="/admin/*" element={
@@ -123,7 +137,7 @@ function AppRouter() {
             <ProtectedRoute>
               <ErrorBoundary>
                 <StudentShell>
-                  <Dashboard setPage={() => {}} />
+                  <Dashboard />
                 </StudentShell>
               </ErrorBoundary>
             </ProtectedRoute>
@@ -132,22 +146,22 @@ function AppRouter() {
             <ProtectedRoute><ErrorBoundary><StudentShell><AITutor /></StudentShell></ErrorBoundary></ProtectedRoute>
           } />
           <Route path="/knowledge-map" element={
-            <ProtectedRoute><ErrorBoundary><StudentShell><KnowledgeMasteryMap setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+            <ProtectedRoute><ErrorBoundary><StudentShell><KnowledgeMasteryMap /></StudentShell></ErrorBoundary></ProtectedRoute>
           } />
           <Route path="/past-papers" element={
             <ProtectedRoute><ErrorBoundary><StudentShell><PastPapers /></StudentShell></ErrorBoundary></ProtectedRoute>
           } />
           <Route path="/exam-simulator" element={
-            <ProtectedRoute><ErrorBoundary><StudentShell><ExamSimulator setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+            <ProtectedRoute><ErrorBoundary><StudentShell><ExamSimulator /></StudentShell></ErrorBoundary></ProtectedRoute>
           } />
           <Route path="/courses" element={
-            <ProtectedRoute><ErrorBoundary><StudentShell><Courses setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+            <ProtectedRoute><ErrorBoundary><StudentShell><Courses /></StudentShell></ErrorBoundary></ProtectedRoute>
           } />
           <Route path="/revision-planner" element={
-            <ProtectedRoute><ErrorBoundary><StudentShell><RevisionPlanner setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+            <ProtectedRoute><ErrorBoundary><StudentShell><RevisionPlanner /></StudentShell></ErrorBoundary></ProtectedRoute>
           } />
           <Route path="/analytics" element={
-            <ProtectedRoute><ErrorBoundary><StudentShell><Analytics setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+            <ProtectedRoute><ErrorBoundary><StudentShell><Analytics /></StudentShell></ErrorBoundary></ProtectedRoute>
           } />
           <Route path="/settings" element={
             <ProtectedRoute><ErrorBoundary><StudentShell><Settings /></StudentShell></ErrorBoundary></ProtectedRoute>

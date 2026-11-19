@@ -14,28 +14,60 @@ import {
   LogOut,
   X
 } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNotification } from "../../context/NotificationContext";
 
-export function Sidebar({ currentPage, setPage, mobileOpen, setMobileOpen }) {
+// Map route path → nav item id
+const PATH_TO_ID = {
+  "/dashboard":       "Dashboard",
+  "/ai-tutor":        "AI Tutor",
+  "/knowledge-map":   "Knowledge Map",
+  "/past-papers":     "Past Papers",
+  "/exam-simulator":  "Exam Simulator",
+  "/courses":         "Courses",
+  "/revision-planner":"Revision Planner",
+  "/analytics":       "Analytics",
+  "/settings":        "Settings"
+};
+
+// Map nav item id → route path
+const ID_TO_PATH = {
+  "Dashboard":        "/dashboard",
+  "AI Tutor":         "/ai-tutor",
+  "Knowledge Map":    "/knowledge-map",
+  "Past Papers":      "/past-papers",
+  "Exam Simulator":   "/exam-simulator",
+  "Courses":          "/courses",
+  "Revision Planner": "/revision-planner",
+  "Analytics":        "/analytics",
+  "Settings":         "/settings"
+};
+
+export function Sidebar({ mobileOpen, setMobileOpen }) {
   const { t } = useLanguage();
   const { user, logout } = useAuth();
   const { showToast } = useNotification();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const currentId = PATH_TO_ID[location.pathname] || "Dashboard";
 
   const navItems = [
-    { id: "Dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
-    { id: "AI Tutor", label: t("nav.aiTutor"), icon: Bot, isNew: true },
-    { id: "Knowledge Map", label: t("nav.masteryMap"), icon: Network, isHot: true },
-    { id: "Past Papers", label: t("nav.pastPapers"), icon: FileText },
-    { id: "Exam Simulator", label: t("nav.examSimulator"), icon: Timer },
-    { id: "Courses", label: t("nav.courses"), icon: BookOpen },
+    { id: "Dashboard",        label: t("nav.dashboard"),       icon: LayoutDashboard },
+    { id: "AI Tutor",         label: t("nav.aiTutor"),         icon: Bot,              isNew: true },
+    { id: "Knowledge Map",    label: t("nav.masteryMap"),      icon: Network,          isHot: true },
+    { id: "Past Papers",      label: t("nav.pastPapers"),      icon: FileText },
+    { id: "Exam Simulator",   label: t("nav.examSimulator"),   icon: Timer },
+    { id: "Courses",          label: t("nav.courses"),         icon: BookOpen },
     { id: "Revision Planner", label: t("nav.revisionPlanner"), icon: CalendarDays },
-    { id: "Analytics", label: t("nav.analytics"), icon: ChartNoAxesCombined }
+    { id: "Analytics",        label: t("nav.analytics"),       icon: ChartNoAxesCombined }
   ];
 
   const handleNavClick = (id) => {
-    setPage(id);
+    const path = ID_TO_PATH[id];
+    if (path) navigate(path);
     if (setMobileOpen) setMobileOpen(false);
   };
 
@@ -62,7 +94,7 @@ export function Sidebar({ currentPage, setPage, mobileOpen, setMobileOpen }) {
 
       <nav>
         {navItems.map(({ id, label, icon: Icon, isNew, isHot }) => {
-          const isActive = currentPage === id;
+          const isActive = currentId === id;
           return (
             <button
               key={id}
@@ -110,7 +142,7 @@ export function Sidebar({ currentPage, setPage, mobileOpen, setMobileOpen }) {
         </div>
 
         <button
-          className={`nav-item ${currentPage === "Settings" ? "active" : ""}`}
+          className={`nav-item ${currentId === "Settings" ? "active" : ""}`}
           onClick={() => handleNavClick("Settings")}
         >
           <Settings size={18} />
@@ -121,7 +153,7 @@ export function Sidebar({ currentPage, setPage, mobileOpen, setMobileOpen }) {
           className="nav-item"
           onClick={() => {
             logout();
-            setPage("Landing");
+            navigate("/");
           }}
           style={{ color: "#ef4444" }}
         >

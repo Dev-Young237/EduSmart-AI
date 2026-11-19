@@ -4,17 +4,34 @@ import {
   ChevronRight,
   Languages,
   Bell,
-  Globe,
-  Sparkles
+  Globe
 } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNotification } from "../../context/NotificationContext";
 
-export function Topbar({ currentPage, setPage, setMobileOpen }) {
+// Map URL pathname → human-readable page title shown in the breadcrumb
+const PATH_LABELS = {
+  "/dashboard":        "Dashboard",
+  "/ai-tutor":         "AI Tutor",
+  "/knowledge-map":    "Knowledge Mastery Map",
+  "/past-papers":      "Past Papers",
+  "/exam-simulator":   "Exam Simulator",
+  "/courses":          "Courses",
+  "/revision-planner": "Revision Planner",
+  "/analytics":        "Analytics",
+  "/settings":         "Settings"
+};
+
+export function Topbar({ setMobileOpen }) {
   const { language, setLanguage, t } = useLanguage();
   const { user } = useAuth();
   const { unreadCount, setIsDrawerOpen } = useNotification();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const pageLabel = PATH_LABELS[location.pathname] || "Dashboard";
 
   return (
     <header className="topbar">
@@ -29,20 +46,20 @@ export function Topbar({ currentPage, setPage, setMobileOpen }) {
 
         <div className="crumb">
           <span
-            onClick={() => setPage("Dashboard")}
+            onClick={() => navigate("/dashboard")}
             style={{ cursor: "pointer", color: "#64748b" }}
           >
             EduSmart AI
           </span>
           <ChevronRight size={14} />
-          <b>{currentPage}</b>
+          <b>{pageLabel}</b>
         </div>
       </div>
 
       <div className="top-actions">
         {/* Quick link to Landing Page */}
         <button
-          onClick={() => setPage("Landing")}
+          onClick={() => navigate("/")}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -109,7 +126,7 @@ export function Topbar({ currentPage, setPage, setMobileOpen }) {
         {/* Top User Profile */}
         <div
           className="top-user"
-          onClick={() => setPage("Settings")}
+          onClick={() => navigate("/settings")}
           style={{ cursor: "pointer" }}
         >
           <div

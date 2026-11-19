@@ -11,7 +11,7 @@ const DEFAULT_USER = {
   level: "GCE O Level", // GCE O Level, GCE A Level, BEPC, Probatoire, Baccalauréat
   school: "GBHS Bamenda",
   city: "Bamenda, North West",
-  role: "Student",
+  role: "student",
   avatarBg: "linear-gradient(135deg, #d8e8ff, #a6c7ff)",
   avatarColor: "#2459ae",
   createdAt: "2024-09-01"
@@ -51,7 +51,7 @@ export function AuthProvider({ children }) {
     setUser(updated);
     setIsAuthenticated(true);
     closeAuthModal();
-    return { success: true };
+    return { success: true, role: updated.role };
   };
 
   const register = ({ name, email, system, level, school }) => {
@@ -71,7 +71,7 @@ export function AuthProvider({ children }) {
       level: level || "GCE O Level",
       school: school || "Lycée Bilingue",
       city: "Cameroon",
-      role: "Student",
+      role: "student",
       avatarBg: "linear-gradient(135deg, #e0ecff, #a6c7ff)",
       avatarColor: "#1d4ed8",
       createdAt: new Date().toISOString()
@@ -86,7 +86,7 @@ export function AuthProvider({ children }) {
   const verifyAccount = (code) => {
     setIsAuthenticated(true);
     closeAuthModal();
-    return { success: true };
+    return { success: true, role: updated.role };
   };
 
   const logout = () => {
