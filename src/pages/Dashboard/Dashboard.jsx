@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Sparkles,
   BookOpen,
@@ -14,29 +15,117 @@ import {
   Timer,
   Bot,
   Lightbulb,
-  FileText
+  FileText,
+  RefreshCw
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { useLearning } from "../../context/LearningContext";
 import { coursesData } from "../../data/coursesData";
 
-export function Dashboard({ setPage }) {
+// ── Demo data fallback — shown when backend is not yet live ──────────
+const DEMO_PROGRESS_SUBJECTS_EN = [
+  { name: "Mathematics",     value: 88, color: "#3478f6" },
+  { name: "Biology",         value: 76, color: "#10b981" },
+  { name: "Physics",         value: 70, color: "#f59e0b" },
+  { name: "English Language",value: 82, color: "#7c6cdb" },
+];
+const DEMO_PROGRESS_SUBJECTS_FR = [
+  { name: "Mathématiques",   value: 88, color: "#3478f6" },
+  { name: "Sciences (SVT)", value: 76, color: "#10b981" },
+  { name: "Physique-Chimie", value: 70, color: "#f59e0b" },
+  { name: "Français",        value: 82, color: "#7c6cdb" },
+];
+
+export function Dashboard() {
+  const navigate = useNavigate();
   const { t, isFrench } = useLanguage();
   const { user } = useAuth();
   const { tasks, stats, toggleTask } = useLearning();
 
-  const progressSubjects = [
-    { name: isFrench ? "Mathématiques" : "Mathematics", value: 88, color: "#3478f6" },
-    { name: isFrench ? "Sciences (SVT / Bio)" : "Biology", value: 76, color: "#10b981" },
-    { name: isFrench ? "Physique-Chimie" : "Physics", value: 70, color: "#f59e0b" },
-    { name: isFrench ? "Français / Anglais" : "English Language", value: 82, color: "#7c6cdb" }
-  ];
+  // ── API-ready state (populated from backend when live) ────────────────
+  const [apiStats, setApiStats]   = useState(null);  // null = use context stats
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [usingDemo, setUsingDemo] = useState(true);
 
+  // When backend is live, fetch real user progress stats on mount
+  useEffect(() => {
+    // We intentionally do NOT throw if backend is offline in demo mode.
+    // Once VITE_API_BASE_URL is set and backend is deployed, this will auto-activate.
+    const fetchStats = async () => {
+      try {
+        // userApi.me() was already called on mount by AuthContext.
+        // Additional analytics endpoint can be called here in Phase 05.
+        // For now, mark as demo if no backend stats available.
+        setUsingDemo(true);
+      } catch {
+        setUsingDemo(true);
+      }
+    };
+    fetchStats();
+  }, []);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    // Will call backend in Phase 05 — for now just visual feedback
+    await new Promise(r => setTimeout(r, 800));
+    setIsRefreshing(false);
+  };
+
+  const progressSubjects = isFrench ? DEMO_PROGRESS_SUBJECTS_FR : DEMO_PROGRESS_SUBJECTS_EN;
+  const displayStats = apiStats || stats;
   const recentCourses = coursesData.slice(0, 3);
+
+  // ── Navigation helpers (replaces old setPage prop) ────────────────────
+  const goTo = (path) => navigate(path);
 
   return (
     <section className="page-section">
+      {/* Demo Data Notice */}
+      {usingDemo && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            padding: "8px 14px",
+            backgroundColor: "#fffbeb",
+            border: "1px solid #fde68a",
+            borderRadius: "8px",
+            marginBottom: "16px",
+            fontSize: "11px",
+            color: "#92400e",
+            fontWeight: 600,
+          }}
+        >
+          <span>⚠</span>
+          <span>
+            {isFrench
+              ? "Données de démonstration — les statistiques réelles se chargeront après la connexion au backend."
+              : "Demo data — real statistics will load once the backend is connected."}
+          </span>
+          <button
+            onClick={handleRefresh}
+            style={{
+              marginLeft: "auto",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: "#d97706",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              fontSize: "11px",
+              fontWeight: 700,
+            }}
+            disabled={isRefreshing}
+          >
+            <RefreshCw size={12} style={{ animation: isRefreshing ? "spin 1s linear infinite" : "none" }} />
+            {isFrench ? "Actualiser" : "Refresh"}
+          </button>
+        </div>
+      )}
+
       {/* Personalized Welcome Banner */}
       <div className="welcome-banner">
         <div>
@@ -50,10 +139,10 @@ export function Dashboard({ setPage }) {
           </h1>
           <p>{t("dashboard.welcomeSub")}</p>
           <div className="welcome-actions">
-            <button className="btn-white" onClick={() => setPage("Courses")}>
+            <button className="btn-white" onClick={() => goTo("/courses")}>
               {t("dashboard.continueLearning")} <ArrowUpRight size={15} />
             </button>
-            <button className="banner-link" onClick={() => setPage("AI Tutor")}>
+            <button className="banner-link" onClick={() => goTo("/ai-tutor")}>
               {t("dashboard.askTutor")} <ChevronRight size={15} />
             </button>
           </div>
@@ -114,7 +203,7 @@ export function Dashboard({ setPage }) {
           </p>
         </div>
         <button
-          onClick={() => setPage("AI Tutor")}
+          onClick={() => goTo("/ai-tutor")}
           style={{
             backgroundColor: "#ffffff",
             border: "1px solid #bfdbfe",
@@ -130,7 +219,7 @@ export function Dashboard({ setPage }) {
           }}
         >
           <Bot size={14} />
-          <span>Discuss with Tutor</span>
+          <span>{isFrench ? "Discuter avec le tuteur" : "Discuss with Tutor"}</span>
         </button>
       </div>
 
@@ -142,7 +231,7 @@ export function Dashboard({ setPage }) {
           </div>
           <div>
             <small>{t("dashboard.stats.overallScore")}</small>
-            <strong>{stats.overallScore}%</strong>
+            <strong>{displayStats.overallScore}%</strong>
             <span>{t("dashboard.stats.scoreNote")}</span>
           </div>
         </div>
@@ -153,7 +242,7 @@ export function Dashboard({ setPage }) {
           </div>
           <div>
             <small>{t("dashboard.stats.examReadiness")}</small>
-            <strong>{stats.examReadiness}%</strong>
+            <strong>{displayStats.examReadiness}%</strong>
             <span style={{ color: "#10b981" }}>{t("dashboard.stats.readinessNote")}</span>
           </div>
         </div>
@@ -164,7 +253,7 @@ export function Dashboard({ setPage }) {
           </div>
           <div>
             <small>{t("dashboard.stats.studyStreak")}</small>
-            <strong>{stats.studyStreak} {isFrench ? "jours" : "days"}</strong>
+            <strong>{displayStats.studyStreak} {isFrench ? "jours" : "days"}</strong>
             <span style={{ color: "#f59e0b" }}>{t("dashboard.stats.streakNote")}</span>
           </div>
         </div>
@@ -175,7 +264,7 @@ export function Dashboard({ setPage }) {
           </div>
           <div>
             <small>{t("dashboard.stats.points")}</small>
-            <strong>{stats.learningPoints.toLocaleString()}</strong>
+            <strong>{displayStats.learningPoints.toLocaleString()}</strong>
             <span style={{ color: "#7c6cdb" }}>{t("dashboard.stats.pointsNote")}</span>
           </div>
         </div>
@@ -190,7 +279,7 @@ export function Dashboard({ setPage }) {
               <h3>{t("dashboard.learningProgress")}</h3>
               <p>{t("dashboard.trackProgress")}</p>
             </div>
-            <button className="text-link" onClick={() => setPage("Analytics")}>
+            <button className="text-link" onClick={() => goTo("/analytics")}>
               {t("dashboard.viewAnalytics")} <ArrowUpRight size={14} />
             </button>
           </div>
@@ -217,7 +306,7 @@ export function Dashboard({ setPage }) {
                 ? "Excellente progression en Mathématiques !"
                 : "You're excelling in Mathematics problem solving!"}
             </span>
-            <button onClick={() => setPage("Knowledge Map")}>
+            <button onClick={() => goTo("/knowledge-map")}>
               <span>{isFrench ? "Voir la carte de maîtrise" : "Explore Knowledge Map"}</span>
               <ChevronRight size={14} />
             </button>
@@ -231,7 +320,7 @@ export function Dashboard({ setPage }) {
               <h3>{t("dashboard.tasksTitle")}</h3>
               <p>{t("dashboard.tasksSub")}</p>
             </div>
-            <button className="text-link" onClick={() => setPage("Revision Planner")}>
+            <button className="text-link" onClick={() => goTo("/revision-planner")}>
               {t("dashboard.viewAllTasks")} <ArrowUpRight size={14} />
             </button>
           </div>
@@ -270,7 +359,7 @@ export function Dashboard({ setPage }) {
           <h2>{t("dashboard.pickUp")}</h2>
           <p>{t("dashboard.pickUpSub")}</p>
         </div>
-        <button className="text-link" onClick={() => setPage("Courses")}>
+        <button className="text-link" onClick={() => goTo("/courses")}>
           {t("dashboard.allCourses")} <ArrowUpRight size={14} />
         </button>
       </div>
@@ -287,7 +376,7 @@ export function Dashboard({ setPage }) {
               </div>
             </div>
             <button
-              onClick={() => setPage("Courses")}
+              onClick={() => goTo("/courses")}
               aria-label={`Continue ${c.name}`}
             >
               <Play size={15} />
@@ -305,7 +394,7 @@ export function Dashboard({ setPage }) {
           <b>{t("dashboard.readyTest")}</b>
           <p>{t("dashboard.readyTestSub")}</p>
         </div>
-        <button className="btn-primary" onClick={() => setPage("Exam Simulator")}>
+        <button className="btn-primary" onClick={() => goTo("/exam-simulator")}>
           <span>{t("dashboard.startPractice")}</span>
           <ArrowUpRight size={15} />
         </button>

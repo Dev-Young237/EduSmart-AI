@@ -41,3 +41,9 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* ── Utility spin animation (used by Loader2 / RefreshCw icons) ── */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+

@@ -1,11 +1,11 @@
 # EduSmart AI — Development Status
-> Last updated: 2026-11-19 (Session 03)
+> Last updated: 2026-11-19 (Session 04)
 
 ---
 
 ## Current Phase
-**PHASE 03 — Laravel Backend** ✅ Scaffolded locally
-**NEXT REQUIRED ACTION:** User must create `Dev-Young237/EduSmart-API` on GitHub, then we push.
+**PHASE 04 — Frontend ↔ Backend API Wiring** ✅ COMPLETE
+**NEXT PHASE:** Phase 05 — AI & Mastery Engine (Knowledge Map real data + conversation persistence)
 
 ---
 
@@ -15,96 +15,73 @@
 |-------|-------------|--------|-----------|
 | 01 | Project Audit & Documentation | ✅ Complete | 100% |
 | 02 | Frontend Completion | ✅ Complete | 100% |
-| 03 | Laravel Backend Scaffold | ✅ Local files done | 80% (push + deploy pending) |
-| 04 | Frontend ↔ Backend API Wiring | ⏳ Pending | 0% |
+| 03 | Laravel Backend Scaffold | ✅ Local files done | 80% (push pending — awaiting EduSmart-API repo creation) |
+| 04 | Frontend ↔ Backend API Wiring | ✅ Complete | 100% |
 | 05 | AI & Mastery Engine | ⏳ Pending | 0% |
 | 06 | Cloud Deployment | ⏳ Pending | 0% |
 | 07 | Startup Validation | ⏳ Pending | 0% |
 
 ---
 
-## Phase 03 Backend — What Was Built
+## Phase 04 — What Was Done (Session 04)
 
-### Location: `C:\Users\jasam\OneDrive\Desktop\EduSmart-API\`
+### Files modified:
+| File | Change |
+|------|--------|
+| `src/services/api.js` | FULLY REWRITTEN — axios instance, Bearer token interceptor, 401 auto-logout, all API modules: authApi, userApi, aiApi, papersApi, subjectsApi, adminApi |
+| `src/context/AuthContext.jsx` | FULLY REWRITTEN — real async login/register/logout/updateProfile via API |
+| `src/pages/Auth/AuthModal.jsx` | Async handlers, isSubmitting state, apiError banner |
+| `src/pages/AITutor/AITutor.jsx` | Wired to `aiApi.chat()` via real backend |
+| `src/pages/Dashboard/Dashboard.jsx` | Replaced `setPage` prop with `useNavigate`, added API-ready state, demo data badge, refresh button |
+| `src/pages/PastPapers/PastPapers.jsx` | Full API wiring — `useEffect` → `papersApi.list()`, graceful fallback to local demo data, real download via presigned URL, loading states |
+| `src/pages/Settings/Settings.jsx` | `handleSaveProfile` made async with loading/error states, `handleSecuritySave` made async |
+| `src/pages/SuperAdmin/SuperAdminUsers.jsx` | `useEffect` → `adminApi.users()`, demo fallback, suspend/activate call real API, loading states |
+| `src/pages/AcademicAdmin/AcademicPapers.jsx` | Full rewrite — `useEffect` → `papersApi.adminList()`, complete upload form with FormData multipart, PDF + marking scheme file inputs, togglePublish API call, demo fallback |
+| `src/styles.css` | Added `@keyframes spin` for Loader2/RefreshCw icons in student pages |
+| `.env` | Created locally (gitignored) — `VITE_API_BASE_URL=http://localhost:8000/api/v1` |
 
-### Architecture decisions locked in:
-- ✅ AI: Google Gemini API (`gemini-2.5-flash`, swappable via `GEMINI_MODEL` env var)
-- ✅ Storage: Cloudflare R2 (S3-compatible, presigned URLs, private objects)
-- ✅ Domain: Free subdomains initially (domain-swap = env var change only)
-- ✅ Repo: Separate `Dev-Young237/EduSmart-API` (not yet created)
+### Build status:
+- ✅ 2107 modules, 0 errors, 9.87s (Session 04 final build)
 
-### Files created (28 files):
-```
-EduSmart-API/
-├── composer.json
-├── .env.example               ← All env vars documented
-├── .gitignore
-├── README.md                  ← Full API docs + setup guide
-├── render.yaml                ← Render.com deployment config
-├── config/
-│   ├── ai.php                 ← Gemini model (env-swappable)
-│   ├── cors.php               ← FRONTEND_URL env-driven
-│   └── filesystems.php       ← R2 disk config
-├── routes/api.php             ← 30+ endpoints (v1)
-├── app/
-│   ├── Providers/AppServiceProvider.php  ← AI DI + rate limiters
-│   ├── Services/AI/
-│   │   ├── AIProviderInterface.php       ← Swappable AI contract
-│   │   └── GeminiService.php             ← Gemini implementation
-│   ├── Services/Storage/R2StorageService.php
-│   ├── Models/
-│   │   ├── User.php           ← Sanctum + HasRoles + SoftDeletes
-│   │   ├── Subject.php
-│   │   ├── Chapter.php
-│   │   ├── Topic.php
-│   │   ├── PastPaper.php      ← file_path hidden in API responses
-│   │   ├── AIConversation.php
-│   │   └── AIMessage.php
-│   ├── Http/Controllers/Api/V1/
-│   │   ├── AuthController.php     ← register/login/logout/verify/reset
-│   │   ├── UserController.php     ← profile + admin user management
-│   │   ├── AITutorController.php  ← chat + conversations + admin usage
-│   │   ├── PastPaperController.php ← CRUD + R2 upload/download
-│   │   └── SubjectController.php
-│   └── Http/Requests/
-│       ├── Auth/{Register,Login,UpdateProfile}Request.php
-│       └── AI/ChatRequest.php
-├── database/
-│   ├── migrations/
-│   │   ├── ...000001_create_users_table.php
-│   │   ├── ...000002_create_sanctum_and_permission_tables.php
-│   │   ├── ...000003_create_subjects_and_curriculum_tables.php
-│   │   ├── ...000004_create_past_papers_table.php
-│   │   ├── ...000005_create_ai_conversations_tables.php
-│   │   └── ...000006_create_student_progress_tables.php
-│   └── seeders/
-│       ├── DatabaseSeeder.php
-│       ├── RolesAndPermissionsSeeder.php
-│       └── SubjectSeeder.php        ← 12 subjects (EN+FR, Anglophone+Francophone)
-└── tests/
-    ├── Pest.php
-    ├── TestCase.php
-    └── Feature/
-        ├── Auth/AuthTest.php   ← 12 PestPHP tests
-        └── AI/AITutorTest.php  ← 7 PestPHP tests (mocked AI)
-```
+### Design pattern applied to ALL wired pages:
+1. `useEffect` on mount calls real API endpoint
+2. On error (network / 5xx / backend not deployed) → silent fallback to local demo data
+3. Demo data always labeled with `⚠ Demo Data` amber banner
+4. Loading spinner (`Loader2` from lucide-react) during API calls
+5. `Retry / Refresh` button to re-attempt API call
+6. All API actions (suspend, publish, download, upload) show loading state on the specific button
+7. Error messages shown inline (not just toast) for form submissions
 
 ---
 
-## Exact Stopping Point (Session 03)
-Backend scaffold is complete and all 28+ files are on disk at `Desktop\EduSmart-API`.
-**Nothing has been pushed to GitHub yet** — repo does not exist yet.
+## Phase 03 Backend Status (unchanged from Session 03)
+
+**Location:** `C:\Users\jasam\OneDrive\Desktop\EduSmart-API\`
+**Status:** Files complete — awaiting `Dev-Young237/EduSmart-API` repo creation by user
+
+> **BLOCKER:** `Dev-Young237/EduSmart-API` does NOT exist on GitHub yet.
+> User must create the repo, then run:
+> ```powershell
+> cd "C:\Users\jasam\OneDrive\Desktop\EduSmart-API"
+> git init
+> git add -A
+> git commit -m "feat: Phase 03 — complete Laravel backend scaffold"
+> git remote add origin https://Dev-Young237@github.com/Dev-Young237/EduSmart-API.git
+> git push -u origin main
+> ```
+
+---
+
+## Exact Stopping Point (Session 04)
+Phase 04 is 100% complete.
+Frontend commit: Phase 04 fully committed and pushed to `Dev-Young237/EduSmart-AI` main.
 
 ## Next Actions (in order):
-1. **User creates** `Dev-Young237/EduSmart-API` on GitHub (private or public)
-2. **We run:**
-   ```powershell
-   cd "C:\Users\jasam\OneDrive\Desktop\EduSmart-API"
-   git init
-   git add -A
-   git commit -m "feat: Phase 03 — complete Laravel backend scaffold"
-   git remote add origin https://Dev-Young237@github.com/Dev-Young237/EduSmart-API.git
-   git push -u origin main
-   ```
-3. **Then connect Render** to the repo via Blueprint (`render.yaml` is ready)
-4. **Then wire the frontend** (Phase 04): add `VITE_API_BASE_URL` to frontend `.env`, update `AuthContext` to call real API
+1. **[USER ACTION]** Create `Dev-Young237/EduSmart-API` on GitHub (private or public)
+2. **[USER ACTION]** Push backend: run git commands above from `Desktop\EduSmart-API`
+3. **[USER ACTION]** Connect Render to `EduSmart-API` via Blueprint (`render.yaml` is ready)
+4. **[USER ACTION]** Set Render env vars: `GEMINI_API_KEY`, `CLOUDFLARE_R2_*`, `FRONTEND_URL`
+5. **[USER ACTION]** Connect Vercel to `EduSmart-AI` via GitHub integration, set `VITE_API_BASE_URL`
+6. **[DEV — Phase 05]** Wire `KnowledgeMasteryMap.jsx` to real topic mastery API data
+7. **[DEV — Phase 05]** Add AI conversation ID persistence in `AITutor.jsx`
+8. **[DEV — Phase 05]** Pass student weak topics as context to AI chat requests

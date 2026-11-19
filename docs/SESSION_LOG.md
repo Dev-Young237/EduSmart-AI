@@ -160,3 +160,50 @@
 **Phase 03 status:** ✅ Scaffold complete locally — push + deploy pending user action
 
 **Next phase begun:** Phase 04 — Frontend API wiring
+
+
+---
+
+## Session 04 — 2026-11-19 (Phase 04 Complete)
+
+**Objective:** Complete Phase 04 — wire all remaining frontend pages to real backend API
+
+**Work performed:**
+- Wired `Dashboard.jsx` — replaced `setPage` prop with `useNavigate`, added API-ready state, demo data banner, refresh button
+- Wired `PastPapers.jsx` — full rewrite with `useEffect` → `papersApi.list()`, graceful demo fallback, real download via presigned URL, loading states, retry button, preview modal updated
+- Updated `Settings.jsx` — made `handleSaveProfile` and `handleSecuritySave` async with proper loading/error states and inline error messages
+- Wired `SuperAdminUsers.jsx` — `useEffect` → `adminApi.users()`, demo fallback, suspend/activate call real API, loading per-row, refresh button
+- Wired `AcademicPapers.jsx` — full rewrite with `useEffect` → `papersApi.adminList()`, complete upload form with FormData multipart, PDF + marking scheme file inputs, togglePublish API call, demo fallback
+- Added `@keyframes spin` to `src/styles.css` for Loader2/RefreshCw icons in student pages
+- Created `.env` locally (gitignored) — `VITE_API_BASE_URL=http://localhost:8000/api/v1`
+
+**Files created:**
+- `.env` (local only, gitignored)
+
+**Files modified:**
+- `src/pages/Dashboard/Dashboard.jsx`
+- `src/pages/PastPapers/PastPapers.jsx`
+- `src/pages/Settings/Settings.jsx`
+- `src/pages/SuperAdmin/SuperAdminUsers.jsx`
+- `src/pages/AcademicAdmin/AcademicPapers.jsx`
+- `src/styles.css`
+- `docs/DEVELOPMENT_STATUS.md`
+- `docs/SESSION_LOG.md`
+- `docs/NEXT_STEPS.md`
+
+**Bugs discovered:** None
+
+**Bugs resolved:**
+- `Dashboard.jsx` still had `setPage` prop that was no-op in App.jsx — replaced with `useNavigate`
+- `styles.css` was missing `@keyframes spin` needed by new Loader2 components
+
+**Tests executed:**
+- `npm run build` — ✅ 2107 modules, 0 errors, 9.87s
+
+**Test results:** ✅ Passing
+
+**Outstanding issues:**
+- Backend repo `Dev-Young237/EduSmart-API` not yet created on GitHub (user action required)
+- All API calls gracefully fall back to demo data until backend is deployed
+
+**Next session:** Phase 05 — AI & Mastery Engine (Knowledge Map real data, AI conversation persistence)

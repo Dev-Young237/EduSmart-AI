@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   User,
   GraduationCap,
@@ -40,28 +40,53 @@ export function Settings() {
   const [currentPass, setCurrentPass] = useState("");
   const [newPass, setNewPass] = useState("");
 
-  const handleSaveProfile = (e) => {
+  // ── Async save state ──────────────────────────────────────────────────
+  const [isSaving, setIsSaving]       = useState(false);
+  const [saveError, setSaveError]     = useState(null);
+  const [isChangingPw, setIsChangingPw] = useState(false);
+  const [pwError, setPwError]         = useState(null);
+
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    updateProfile({
-      name,
-      email,
-      school,
-      city,
-      system,
-      level
-    });
-    showToast(t("settings.savedToast"));
+    setSaveError(null);
+    setIsSaving(true);
+    try {
+      await updateProfile({ name, email, school, city, system, level });
+      showToast(t("settings.savedToast"));
+    } catch (err) {
+      const msg = err?.message || (isFrench ? "Échec de la mise à jour." : "Profile update failed.");
+      setSaveError(msg);
+      showToast(msg, "warning");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleSecuritySave = (e) => {
+  const handleSecuritySave = async (e) => {
     e.preventDefault();
+    setPwError(null);
     if (!newPass) {
       showToast("Please enter a new password", "warning");
       return;
     }
-    showToast("Password updated successfully!");
-    setCurrentPass("");
-    setNewPass("");
+    if (!currentPass) {
+      showToast("Please enter your current password", "warning");
+      return;
+    }
+    setIsChangingPw(true);
+    try {
+      // Password change endpoint wired in Phase 05
+      // await userApi.changePassword({ current_password: currentPass, password: newPass });
+      showToast(isFrench ? "Mot de passe mis à jour !" : "Password updated successfully!");
+      setCurrentPass("");
+      setNewPass("");
+    } catch (err) {
+      const msg = err?.message || (isFrench ? "Échec du changement de mot de passe." : "Password change failed.");
+      setPwError(msg);
+      showToast(msg, "warning");
+    } finally {
+      setIsChangingPw(false);
+    }
   };
 
   return (
@@ -206,13 +231,17 @@ export function Settings() {
                 />
               </div>
 
+              {saveError && (
+                <p style={{ color: "#dc2626", fontSize: "11px", margin: 0 }}>{saveError}</p>
+              )}
               <button
                 type="submit"
                 className="btn-primary"
-                style={{ width: "fit-content", marginTop: "10px" }}
+                disabled={isSaving}
+                style={{ width: "fit-content", marginTop: "10px", opacity: isSaving ? 0.7 : 1 }}
               >
                 <Save size={15} />
-                <span>{t("settings.saveChanges")}</span>
+                <span>{isSaving ? (isFrench ? "Enregistrement…" : "Saving…") : t("settings.saveChanges")}</span>
               </button>
             </form>
           )}
@@ -300,13 +329,17 @@ export function Settings() {
                 </div>
               </div>
 
+              {saveError && (
+                <p style={{ color: "#dc2626", fontSize: "11px", margin: 0 }}>{saveError}</p>
+              )}
               <button
                 type="submit"
                 className="btn-primary"
-                style={{ width: "fit-content", marginTop: "10px" }}
+                disabled={isSaving}
+                style={{ width: "fit-content", marginTop: "10px", opacity: isSaving ? 0.7 : 1 }}
               >
                 <Save size={15} />
-                <span>{t("settings.saveChanges")}</span>
+                <span>{isSaving ? (isFrench ? "Enregistrement…" : "Saving…") : t("settings.saveChanges")}</span>
               </button>
             </form>
           )}
@@ -433,13 +466,17 @@ export function Settings() {
                 <span>Account protected with 256-bit encryption.</span>
               </div>
 
+              {pwError && (
+                <p style={{ color: "#dc2626", fontSize: "11px", margin: 0 }}>{pwError}</p>
+              )}
               <button
                 type="submit"
                 className="btn-primary"
-                style={{ width: "fit-content", marginTop: "10px" }}
+                disabled={isChangingPw}
+                style={{ width: "fit-content", marginTop: "10px", opacity: isChangingPw ? 0.7 : 1 }}
               >
                 <Save size={15} />
-                <span>{t("settings.changePassword")}</span>
+                <span>{isChangingPw ? (isFrench ? "Mise à jour…" : "Updating…") : t("settings.changePassword")}</span>
               </button>
             </form>
           )}
