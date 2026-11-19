@@ -1,14 +1,11 @@
 # EduSmart AI — Development Status
-> **Source of truth for project progress. Update after every meaningful task.**
-> Last updated: 2026-11-19 (Session 02)
+> Last updated: 2026-11-19 (Session 03)
 
 ---
 
 ## Current Phase
-**PHASE 03 — Laravel Backend & Database** (Not yet started — awaiting decisions)
-
-## Current Milestone
-Phase 02 is **100% complete**. Next: gather 4 founder decisions, then begin Laravel project setup.
+**PHASE 03 — Laravel Backend** ✅ Scaffolded locally
+**NEXT REQUIRED ACTION:** User must create `Dev-Young237/EduSmart-API` on GitHub, then we push.
 
 ---
 
@@ -18,99 +15,96 @@ Phase 02 is **100% complete**. Next: gather 4 founder decisions, then begin Lara
 |-------|-------------|--------|-----------|
 | 01 | Project Audit & Documentation | ✅ Complete | 100% |
 | 02 | Frontend Completion | ✅ Complete | 100% |
-| 03 | Laravel Backend & Database | ⏳ Pending | 0% |
-| 04 | Core Educational Features (API-wired) | ⏳ Pending | 0% |
+| 03 | Laravel Backend Scaffold | ✅ Local files done | 80% (push + deploy pending) |
+| 04 | Frontend ↔ Backend API Wiring | ⏳ Pending | 0% |
 | 05 | AI & Mastery Engine | ⏳ Pending | 0% |
 | 06 | Cloud Deployment | ⏳ Pending | 0% |
 | 07 | Startup Validation | ⏳ Pending | 0% |
 
 ---
 
-## Completed Features
+## Phase 03 Backend — What Was Built
 
-### Phase 01 — Audit ✅
-- Full codebase inspection (all 49 source files)
-- `docs/PROJECT_AUDIT.md`
-- `docs/PRODUCT_REQUIREMENTS.md` — 60+ requirements across 3 roles
-- `docs/TECHNICAL_ARCHITECTURE.md` — full system diagram + API structure
-- `docs/DATABASE_DESIGN.md` — 25+ PostgreSQL table schemas with SQL
-- `docs/DEVELOPMENT_ROADMAP.md` — 7-phase plan with complexity ratings
-- **Security fix:** `AuthContext.jsx` — `isAuthenticated` default → `false`
-- **Git fix:** `dist/` added to `.gitignore`, removed from tracking
-- **Remote fix:** GitHub remote URL → `https://Dev-Young237@github.com/Dev-Young237/EduSmart-AI.git`
+### Location: `C:\Users\jasam\OneDrive\Desktop\EduSmart-API\`
 
-### Phase 02 — Frontend ✅ Complete
+### Architecture decisions locked in:
+- ✅ AI: Google Gemini API (`gemini-2.5-flash`, swappable via `GEMINI_MODEL` env var)
+- ✅ Storage: Cloudflare R2 (S3-compatible, presigned URLs, private objects)
+- ✅ Domain: Free subdomains initially (domain-swap = env var change only)
+- ✅ Repo: Separate `Dev-Young237/EduSmart-API` (not yet created)
 
-#### React Router Migration ✅
-- `react-router-dom` v6 installed
-- `src/App.jsx` — BrowserRouter, Routes, Route, ProtectedRoute, LandingWrapper
-- `src/components/router/ProtectedRoute.jsx` — role-based auth guard
-- `src/components/common/ErrorBoundary.jsx` — crash protection per page
-- Routes: `/`, `/dashboard`, `/ai-tutor`, `/past-papers`, `/exam-simulator`, `/courses`, `/revision-planner`, `/analytics`, `/settings`, `/admin/*`, `/academic/*`
-
-#### URL-Based Navigation ✅ (Session 02)
-- `src/components/layout/Sidebar.jsx` — `useNavigate` + `useLocation`, URL-driven active state
-- `src/components/layout/Topbar.jsx` — `useNavigate` + `useLocation`, page title from URL
-- `src/App.jsx` — `StudentShell` simplified (no more `currentPage` state), `LandingWrapper` added
-- `src/context/AuthContext.jsx` — role casing fixed (`"student"`, `"super_admin"`, `"academic_admin"`)
-- `src/pages/Auth/AuthModal.jsx` — `useNavigate`, `redirectByRole()` on login + verify
-
-#### Super Admin Dashboard ✅
-- `src/pages/SuperAdmin/SuperAdminDashboard.jsx`
-- `src/pages/SuperAdmin/SuperAdminOverview.jsx`
-- `src/pages/SuperAdmin/SuperAdminUsers.jsx`
-- `src/pages/SuperAdmin/SuperAdminAdmins.jsx`
-- `src/pages/SuperAdmin/SuperAdminAuditLogs.jsx`
-- `src/pages/SuperAdmin/SuperAdminAIMonitor.jsx`
-- `src/pages/SuperAdmin/SuperAdminPlatformSettings.jsx`
-
-#### Academic Admin Dashboard ✅
-- `src/pages/AcademicAdmin/AcademicAdminDashboard.jsx`
-- `src/pages/AcademicAdmin/AcademicOverview.jsx`
-- `src/pages/AcademicAdmin/AcademicSubjects.jsx`
-- `src/pages/AcademicAdmin/AcademicPapers.jsx`
-- `src/pages/AcademicAdmin/AcademicQuestions.jsx`
-- `src/pages/AcademicAdmin/AcademicCourses.jsx`
-
-#### Styling ✅
-- `src/styles/admin.css` — 500+ lines, full admin design system
-
-#### Build Verification ✅
-- `npm run build` — ✅ **2049 modules, 0 errors** (verified Session 02, 2026-11-19)
-
-#### Continuity Docs ✅
-- `docs/DEVELOPMENT_STATUS.md` — this file
-- `docs/SESSION_LOG.md` — session history
-- `docs/NEXT_STEPS.md` — ordered task list
-- `docs/DECISIONS.md` — architecture decisions record
-
----
-
-## In Progress
-
-None. Phase 02 complete. Awaiting founder decisions before Phase 03.
-
----
-
-## Current Blockers
-
-**Phase 03 requires 4 founder decisions before starting:**
-
-1. **LLM provider:** Gemini / OpenAI / Anthropic Claude
-2. **File storage:** Cloudflare R2 / AWS S3 / Backblaze B2
-3. **Custom domain:** `edusmart.cm` or free subdomains for now
-4. **Backend repo:** Separate `EduSmart-API` repo (recommended) or `backend/` subfolder
+### Files created (28 files):
+```
+EduSmart-API/
+├── composer.json
+├── .env.example               ← All env vars documented
+├── .gitignore
+├── README.md                  ← Full API docs + setup guide
+├── render.yaml                ← Render.com deployment config
+├── config/
+│   ├── ai.php                 ← Gemini model (env-swappable)
+│   ├── cors.php               ← FRONTEND_URL env-driven
+│   └── filesystems.php       ← R2 disk config
+├── routes/api.php             ← 30+ endpoints (v1)
+├── app/
+│   ├── Providers/AppServiceProvider.php  ← AI DI + rate limiters
+│   ├── Services/AI/
+│   │   ├── AIProviderInterface.php       ← Swappable AI contract
+│   │   └── GeminiService.php             ← Gemini implementation
+│   ├── Services/Storage/R2StorageService.php
+│   ├── Models/
+│   │   ├── User.php           ← Sanctum + HasRoles + SoftDeletes
+│   │   ├── Subject.php
+│   │   ├── Chapter.php
+│   │   ├── Topic.php
+│   │   ├── PastPaper.php      ← file_path hidden in API responses
+│   │   ├── AIConversation.php
+│   │   └── AIMessage.php
+│   ├── Http/Controllers/Api/V1/
+│   │   ├── AuthController.php     ← register/login/logout/verify/reset
+│   │   ├── UserController.php     ← profile + admin user management
+│   │   ├── AITutorController.php  ← chat + conversations + admin usage
+│   │   ├── PastPaperController.php ← CRUD + R2 upload/download
+│   │   └── SubjectController.php
+│   └── Http/Requests/
+│       ├── Auth/{Register,Login,UpdateProfile}Request.php
+│       └── AI/ChatRequest.php
+├── database/
+│   ├── migrations/
+│   │   ├── ...000001_create_users_table.php
+│   │   ├── ...000002_create_sanctum_and_permission_tables.php
+│   │   ├── ...000003_create_subjects_and_curriculum_tables.php
+│   │   ├── ...000004_create_past_papers_table.php
+│   │   ├── ...000005_create_ai_conversations_tables.php
+│   │   └── ...000006_create_student_progress_tables.php
+│   └── seeders/
+│       ├── DatabaseSeeder.php
+│       ├── RolesAndPermissionsSeeder.php
+│       └── SubjectSeeder.php        ← 12 subjects (EN+FR, Anglophone+Francophone)
+└── tests/
+    ├── Pest.php
+    ├── TestCase.php
+    └── Feature/
+        ├── Auth/AuthTest.php   ← 12 PestPHP tests
+        └── AI/AITutorTest.php  ← 7 PestPHP tests (mocked AI)
+```
 
 ---
 
-## Last Completed Task
-Committed and pushed Phase 02 (Session 02 — URL navigation + all fixes)
+## Exact Stopping Point (Session 03)
+Backend scaffold is complete and all 28+ files are on disk at `Desktop\EduSmart-API`.
+**Nothing has been pushed to GitHub yet** — repo does not exist yet.
 
-## Exact Stopping Point
-Phase 02 complete. All 4 continuity docs created.
-Commit to be pushed: "feat: Phase 02 complete — URL navigation, role fixes, post-login redirect, continuity docs"
-
-## Next Action
-1. Push current commit to GitHub
-2. Get the 4 founder decisions listed above
-3. Begin Phase 03: Laravel project setup
+## Next Actions (in order):
+1. **User creates** `Dev-Young237/EduSmart-API` on GitHub (private or public)
+2. **We run:**
+   ```powershell
+   cd "C:\Users\jasam\OneDrive\Desktop\EduSmart-API"
+   git init
+   git add -A
+   git commit -m "feat: Phase 03 — complete Laravel backend scaffold"
+   git remote add origin https://Dev-Young237@github.com/Dev-Young237/EduSmart-API.git
+   git push -u origin main
+   ```
+3. **Then connect Render** to the repo via Blueprint (`render.yaml` is ready)
+4. **Then wire the frontend** (Phase 04): add `VITE_API_BASE_URL` to frontend `.env`, update `AuthContext` to call real API

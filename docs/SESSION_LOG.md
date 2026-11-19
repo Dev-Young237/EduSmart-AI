@@ -109,3 +109,54 @@
 **Phase 02 status:** ✅ COMPLETE
 
 **Next phase:** Phase 03 — Laravel Backend (pending user decisions on LLM provider, storage, domain, repo location)
+
+---
+
+## Session 03 — 2026-11-19 (Architecture Decisions + Phase 03 Backend Scaffold)
+
+**Objective:** Lock in 4 backend architecture decisions, verify model availability, scaffold full Laravel backend.
+
+**Architecture decisions finalized:**
+1. AI Provider → Google Gemini API (`gemini-2.5-flash` default, `gemini-3.8-flash` evaluated)
+   - `gemini-1.5-flash` and `gemini-2.0-flash` confirmed deprecated/shutdown
+   - Model ID stored in `GEMINI_MODEL` env var — no code changes to swap models
+2. File Storage → Cloudflare R2 (S3-compatible, zero egress fees, presigned URLs)
+3. Domain → Free Vercel + Render subdomains initially; custom domain = env var change only
+4. Backend Repo → Separate `Dev-Young237/EduSmart-API` on GitHub (not yet created)
+
+**Files created (41 files in `C:\Users\jasam\OneDrive\Desktop\EduSmart-API\`):**
+- `composer.json` — all dependencies (Sanctum, Spatie Permission, Pest)
+- `.env.example` — all env vars with documentation
+- `.gitignore`, `README.md`, `render.yaml`
+- `config/ai.php`, `config/cors.php`, `config/filesystems.php`
+- `routes/api.php` — 30+ endpoints fully defined
+- `app/Providers/AppServiceProvider.php` — AI DI binding + rate limiters
+- `app/Services/AI/AIProviderInterface.php` — swappable AI contract
+- `app/Services/AI/GeminiService.php` — full Gemini implementation
+- `app/Services/Storage/R2StorageService.php` — R2 upload/presigned URL/delete
+- `app/Models/User.php` — Sanctum + HasRoles + SoftDeletes
+- `app/Models/Subject.php`, `Chapter.php`, `Topic.php`
+- `app/Models/PastPaper.php` — file_path hidden from API responses
+- `app/Models/AIConversation.php`, `AIMessage.php`
+- `app/Http/Controllers/Api/V1/AuthController.php`
+- `app/Http/Controllers/Api/V1/UserController.php`
+- `app/Http/Controllers/Api/V1/AITutorController.php`
+- `app/Http/Controllers/Api/V1/PastPaperController.php`
+- `app/Http/Controllers/Api/V1/SubjectController.php`
+- `app/Http/Requests/Auth/{Register,Login,UpdateProfile}Request.php`
+- `app/Http/Requests/AI/ChatRequest.php`
+- 6 database migrations (users, Sanctum/Spatie, subjects, past papers, AI, progress)
+- `database/seeders/{Database,RolesAndPermissions,Subject}Seeder.php`
+- `tests/Pest.php`, `tests/TestCase.php`
+- `tests/Feature/Auth/AuthTest.php` — 12 PestPHP tests
+- `tests/Feature/AI/AITutorTest.php` — 7 PestPHP tests (mocked AI)
+
+**Outstanding (requires user action):**
+- Create `Dev-Young237/EduSmart-API` on GitHub
+- Push backend code to that repo
+- Connect Render via Blueprint (`render.yaml` is ready)
+- Set sensitive env vars in Render dashboard
+
+**Phase 03 status:** ✅ Scaffold complete locally — push + deploy pending user action
+
+**Next phase begun:** Phase 04 — Frontend API wiring

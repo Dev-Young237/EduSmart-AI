@@ -4,6 +4,7 @@ import { Modal } from "../../components/common/Modal";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useNotification } from "../../context/NotificationContext";
+import { authApi } from "../../services/api";
 import { BookOpen, CheckCircle2, ShieldCheck, Mail, Lock, User, School, Sparkles } from "lucide-react";
 
 export function AuthModal() {
@@ -11,6 +12,9 @@ export function AuthModal() {
   const { t } = useLanguage();
   const { showToast } = useNotification();
   const navigate = useNavigate();
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState("");
 
   const redirectByRole = (role) => {
     if (role === "super_admin")    return navigate("/admin");
@@ -32,50 +36,77 @@ export function AuthModal() {
   React.useEffect(() => {
     if (authModal.view) {
       setView(authModal.view);
+      setApiError("");
     }
   }, [authModal.view]);
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    if (!email) {
-      showToast("Please enter your email", "warning");
-      return;
+    if (!email) { showToast("Please enter your email", "warning"); return; }
+    setIsSubmitting(true);
+    setApiError("");
+    try {
+      const result = await login(email, password);
+      showToast(`Welcome back, ${email.split("@")[0]}!`);
+      redirectByRole(result?.role || "student");
+    } catch (err) {
+      setApiError(err.message || "Login failed. Please check your credentials.");
+    } finally {
+      setIsSubmitting(false);
     }
-    const result = login(email, password);
-    showToast(`Welcome back, ${email.split("@")[0]}!`);
-    redirectByRole(result?.role || "student");
   };
 
-  const handleRegisterSubmit = (e) => {
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     if (!name || !email) {
       showToast("Please fill in your name and email", "warning");
       return;
     }
-    register({ name, email, system, level, school });
-    showToast("Verification code sent to your email!");
+    setIsSubmitting(true);
+    setApiError("");
+    try {
+      await register({ name, email, password: password || "TempPass@2026!", system, level, school });
+      showToast("Verification code sent to your email!");
+    } catch (err) {
+      setApiError(err.message || "Registration failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleVerifySubmit = (e) => {
+  const handleVerifySubmit = async (e) => {
     e.preventDefault();
     const code = verifyCode.join("");
     if (code.length < 6) {
       showToast("Please enter all 6 digits", "warning");
       return;
     }
-    verifyAccount(code);
-    showToast("Account verified successfully! Welcome to EduSmart AI.");
-    redirectByRole(user?.role || "student");
+    setIsSubmitting(true);
+    setApiError("");
+    try {
+      await verifyAccount(code);
+      showToast("Account verified successfully! Welcome to EduSmart AI.");
+      redirectByRole(user?.role || "student");
+    } catch (err) {
+      setApiError(err.message || "Verification failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleForgotSubmit = (e) => {
+  const handleForgotSubmit = async (e) => {
     e.preventDefault();
     if (!forgotEmail) {
       showToast("Please enter your email address", "warning");
       return;
     }
-    showToast("Recovery link dispatched to " + forgotEmail);
+    setIsSubmitting(true);
+    try {
+      await authApi.forgotPassword(forgotEmail);
+    } catch { /* always show success for security */ }
+    showToast("If that email is registered, a reset link has been sent.");
     setView("login");
+    setIsSubmitting(false);
   };
 
   const handleCodeChange = (index, value) => {
@@ -175,19 +206,28 @@ export function AuthModal() {
 
           <button
             type="submit"
+            disabled={isSubmitting}
             style={{
-              backgroundColor: "#3478f6",
+              backgroundColor: isSubmitting ? "#93c5fd" : "#3478f6",
               color: "#ffffff",
               padding: "11px",
               borderRadius: "9px",
               fontWeight: 700,
               fontSize: "13px",
               marginTop: "6px",
-              boxShadow: "0 4px 12px rgba(52, 120, 246, 0.25)"
+              boxShadow: "0 4px 12px rgba(52, 120, 246, 0.25)",
+              cursor: isSubmitting ? "not-allowed" : "pointer",
+              opacity: isSubmitting ? 0.8 : 1,
             }}
           >
-            {t("auth.signIn")}
+            {isSubmitting ? "Signing in…" : t("auth.signIn")}
           </button>
+
+          {apiError && (
+            <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "8px", padding: "10px 12px", fontSize: "12px", color: "#dc2626", marginTop: "4px" }}>
+              {apiError}
+            </div>
+          )}
 
           <div style={{ textAlign: "center", fontSize: "12px", color: "#64748b", marginTop: "8px" }}>
             {t("auth.noAccount")}{" "}

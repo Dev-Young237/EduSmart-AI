@@ -1,147 +1,150 @@
 /**
- * EduSmart AI — Backend API Integration Layer
- * 
- * Prepares clean REST interfaces for integration with:
- * - Laravel 11+ REST API (Endpoints: /api/v1/...)
- * - MySQL relational database (Tables: users, exam_papers, courses, lessons, submissions, revision_tasks)
- * - Cloud Document Storage (S3 / GCP Cloud Storage for official PDF examination papers)
- * 
- * Strict architectural rule: Secrets and private API keys are never exposed in frontend code.
- * In production, requests will carry Bearer token authentication from AuthContext.
+ * EduSmart AI — API Service Layer
+ *
+ * Central axios instance for all backend communication.
+ * - Base URL loaded from VITE_API_BASE_URL env variable
+ * - Bearer token automatically attached to every authenticated request
+ * - 401 responses trigger automatic logout + redirect to home
+ * - All errors are normalized for consistent UI handling
+ *
+ * To switch backend URL: change VITE_API_BASE_URL in .env — no code changes needed.
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+import axios from "axios";
 
-class ApiService {
-  constructor() {
-    this.token = null;
-  }
+// ── Axios instance ─────────────────────────────────────────────────────────────
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1",
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  },
+  timeout: 30000, // 30 seconds
+});
 
-  setToken(token) {
-    this.token = token;
-  }
-
-  getHeaders() {
-    const headers = {
-      "Content-Type": "application/json",
-      "Accept": "application/json"
-    };
-    if (this.token) {
-      headers["Authorization"] = `Bearer ${this.token}`;
+// ── Request interceptor — attach Bearer token ──────────────────────────────────
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("edusmart_token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
-    return headers;
-  }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-  async request(endpoint, options = {}) {
-    const url = `${API_BASE_URL}${endpoint}`;
-    const config = {
-      ...options,
-      headers: {
-        ...this.getHeaders(),
-        ...options.headers
-      }
-    };
+// ── Response interceptor — normalize errors ────────────────────────────────────
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
 
-    try {
-      const response = await fetch(url, config);
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `API Request failed with status ${response.status}`);
-      }
-      return await response.json();
-    } catch (err) {
-      // In development or when backend is unavailable, return simulated structured data
-      console.warn(`[ApiService] Offline fallback active for ${endpoint}:`, err.message);
-      return null;
+    // Token expired or invalid — force logout
+    if (status === 401) {
+      localStorage.removeItem("edusmart_token");
+      localStorage.removeItem("edusmart_user");
+      localStorage.removeItem("edusmart_auth");
+      window.location.href = "/";
+      return Promise.reject({ message: "Session expired. Please log in again.", status: 401 });
     }
-  }
 
-  // --- Auth Endpoints ---
-  async login(credentials) {
-    return this.request("/auth/login", {
-      method: "POST",
-      body: JSON.stringify(credentials)
-    });
-  }
+    // Extract the most useful error message
+    const data = error.response?.data;
+    const message =
+      data?.message ||
+      (data?.errors && Object.values(data.errors).flat()[0]) ||
+      error.message ||
+      "An unexpected error occurred. Please try again.";
 
-  async register(userData) {
-    return this.request("/auth/register", {
-      method: "POST",
-      body: JSON.stringify(userData)
-    });
+    return Promise.reject({ message, status, raw: data });
   }
+);
 
-  async verifyCode(code) {
-    return this.request("/auth/verify-email", {
-      method: "POST",
-      body: JSON.stringify({ code })
-    });
-  }
+export default api;
 
-  async requestPasswordReset(email) {
-    return this.request("/auth/forgot-password", {
-      method: "POST",
-      body: JSON.stringify({ email })
-    });
-  }
+// ─────────────────────────────────────────────────────────────────────────────
+// Auth API
+// ─────────────────────────────────────────────────────────────────────────────
+export const authApi = {
+  register: (data)             => api.post("/auth/register", data),
+  login:    (email, password)  => api.post("/auth/login", { email, password }),
+  logout:   ()                 => api.post("/auth/logout"),
+  forgotPassword:     (email)  => api.post("/auth/forgot-password", { email }),
+  resetPassword:      (data)   => api.post("/auth/reset-password", data),
+  verifyEmail:        (data)   => api.post("/auth/verify-email", data),
+  resendVerification: (email)  => api.post("/auth/resend-verification", { email }),
+};
 
-  // --- Past Papers Endpoints ---
-  async fetchPapers(filters = {}) {
-    const params = new URLSearchParams(filters).toString();
-    return this.request(`/papers?${params}`);
-  }
+// ─────────────────────────────────────────────────────────────────────────────
+// User / Profile API
+// ─────────────────────────────────────────────────────────────────────────────
+export const userApi = {
+  me:     ()     => api.get("/user"),
+  update: (data) => api.put("/user", data),
+  delete: ()     => api.delete("/user"),
+};
 
-  async fetchPaperById(id) {
-    return this.request(`/papers/${id}`);
-  }
+// ─────────────────────────────────────────────────────────────────────────────
+// AI Tutor API
+// ─────────────────────────────────────────────────────────────────────────────
+export const aiApi = {
+  chat: (message, options = {}) =>
+    api.post("/ai/chat", {
+      message,
+      conversation_id: options.conversationId || null,
+      subject:  options.subject  || null,
+      topic:    options.topic    || null,
+      language: options.language || "en",
+    }),
+  conversations:      ()   => api.get("/ai/conversations"),
+  conversation:       (id) => api.get(`/ai/conversations/${id}`),
+  deleteConversation: (id) => api.delete(`/ai/conversations/${id}`),
+};
 
-  // --- Examination Simulator Endpoints ---
-  async fetchExamSimulation(examCode, subject, year) {
-    return this.request(`/simulations/start`, {
-      method: "POST",
-      body: JSON.stringify({ examCode, subject, year })
-    });
-  }
+// ─────────────────────────────────────────────────────────────────────────────
+// Past Papers API
+// ─────────────────────────────────────────────────────────────────────────────
+export const papersApi = {
+  // Student
+  list:     (filters = {}) => api.get("/past-papers", { params: filters }),
+  show:     (id)           => api.get(`/past-papers/${id}`),
+  download: (id)           => api.get(`/past-papers/${id}/download`),
 
-  async submitExam(simulationId, answers) {
-    return this.request(`/simulations/${simulationId}/submit`, {
-      method: "POST",
-      body: JSON.stringify({ answers })
-    });
-  }
+  // Academic Admin
+  adminList:     (filters = {}) => api.get("/academic/past-papers", { params: filters }),
+  upload: (formData) =>
+    api.post("/academic/past-papers", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  update:        (id, data) => api.put(`/academic/past-papers/${id}`, data),
+  togglePublish: (id)       => api.patch(`/academic/past-papers/${id}/publish`),
+  remove:        (id)       => api.delete(`/academic/past-papers/${id}`),
+};
 
-  // --- Courses & Lessons Endpoints ---
-  async fetchCourses(query = "") {
-    return this.request(`/courses?q=${encodeURIComponent(query)}`);
-  }
+// ─────────────────────────────────────────────────────────────────────────────
+// Subjects API
+// ─────────────────────────────────────────────────────────────────────────────
+export const subjectsApi = {
+  list:        ()         => api.get("/subjects"),
+  show:        (id)       => api.get(`/subjects/${id}`),
+  examSystems: ()         => api.get("/exam-systems"),
+  adminList:   ()         => api.get("/academic/subjects"),
+  create:      (data)     => api.post("/academic/subjects", data),
+  update:      (id, data) => api.put(`/academic/subjects/${id}`, data),
+};
 
-  async fetchLesson(lessonId) {
-    return this.request(`/lessons/${lessonId}`);
-  }
-
-  // --- Knowledge Mastery Map Endpoints ---
-  async fetchMasteryTree(system, level) {
-    return this.request(`/mastery-map?system=${system}&level=${level}`);
-  }
-
-  // --- Revision Planner Endpoints ---
-  async fetchTasks() {
-    return this.request(`/planner/tasks`);
-  }
-
-  async createTask(task) {
-    return this.request(`/planner/tasks`, {
-      method: "POST",
-      body: JSON.stringify(task)
-    });
-  }
-
-  async updateTaskStatus(taskId, done) {
-    return this.request(`/planner/tasks/${taskId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ done })
-    });
-  }
-}
-
-export const api = new ApiService();
+// ─────────────────────────────────────────────────────────────────────────────
+// Super Admin API
+// ─────────────────────────────────────────────────────────────────────────────
+export const adminApi = {
+  users:       (filters = {}) => api.get("/admin/users", { params: filters }),
+  user:        (id)           => api.get(`/admin/users/${id}`),
+  suspend:     (id, reason)   => api.patch(`/admin/users/${id}/suspend`, { reason }),
+  activate:    (id)           => api.patch(`/admin/users/${id}/activate`),
+  deleteUser:  (id)           => api.delete(`/admin/users/${id}`),
+  listAdmins:  ()             => api.get("/admin/admins"),
+  createAdmin: (data)         => api.post("/admin/admins", data),
+  revokeAdmin: (id)           => api.delete(`/admin/admins/${id}`),
+  aiUsage:     ()             => api.get("/admin/ai/usage"),
+};

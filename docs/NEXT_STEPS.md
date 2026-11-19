@@ -1,114 +1,93 @@
-# EduSmart AI — Next Steps
-
-> Ordered task list. Update status after each task completes.
-> Status: `Pending` | `In Progress` | `Blocked` | `Completed`
+# EduSmart AI — NEXT_STEPS (Updated after Phase 03 scaffold)
+> Last updated: 2026-11-19 Session 03
 
 ---
 
-## PHASE 02 — Frontend Completion
+## PHASE 02 — Frontend Completion ✅ DONE
 
-| # | Task | Priority | Status | Files |
-|---|------|----------|--------|-------|
-| 1 | Fix Sidebar: `useNavigate` + URL-based active state | 🔴 High | ✅ Completed | `Sidebar.jsx` |
-| 2 | Fix Topbar: `useNavigate` + derive title from URL | 🔴 High | ✅ Completed | `Topbar.jsx` |
-| 3 | Simplify `StudentShell` — remove `currentPage` state | 🔴 High | ✅ Completed | `App.jsx` |
-| 4 | Fix `AuthContext` role casing (`"Student"` → `"student"`) | 🔴 High | ✅ Completed | `AuthContext.jsx` |
-| 5 | Fix `AuthModal` — post-login redirect via `useNavigate` | 🔴 High | ✅ Completed | `AuthModal.jsx` |
-| 6 | Fix `LandingPage` `onEnterApp` — real navigate via `LandingWrapper` | 🔴 High | ✅ Completed | `App.jsx` |
-| 7 | Create continuity docs: `SESSION_LOG`, `NEXT_STEPS`, `DECISIONS` | Medium | ✅ Completed | `docs/` |
-| 8 | Build verify (0 errors) | 🔴 High | ✅ Completed | — |
-| 9 | Commit + push Phase 02 complete | 🔴 High | ⏳ Pending | — |
+## PHASE 03 — Laravel Backend Scaffold ✅ DONE (local files)
 
----
+> **Backend files are scaffolded at:** `C:\Users\jasam\OneDrive\Desktop\EduSmart-API\`
+> **Status:** Files complete — awaiting `Dev-Young237/EduSmart-API` repo creation by user
 
-## PHASE 03 — Laravel Backend & Database
+### Phase 03 tasks completed ✅
+| # | Task | Status |
+|---|------|--------|
+| 1 | `composer.json` with all dependencies | ✅ Done |
+| 2 | `.env.example` — all env vars documented | ✅ Done |
+| 3 | `render.yaml` — Render deployment config | ✅ Done |
+| 4 | `routes/api.php` — all 30+ endpoints defined | ✅ Done |
+| 5 | `config/ai.php` — Gemini model config (swappable) | ✅ Done |
+| 6 | `config/filesystems.php` — R2 disk config | ✅ Done |
+| 7 | `config/cors.php` — FRONTEND_URL env-driven | ✅ Done |
+| 8 | `app/Services/AI/AIProviderInterface.php` | ✅ Done |
+| 9 | `app/Services/AI/GeminiService.php` | ✅ Done |
+| 10 | `app/Services/Storage/R2StorageService.php` | ✅ Done |
+| 11 | `app/Providers/AppServiceProvider.php` — DI + rate limiters | ✅ Done |
+| 12 | All 6 database migrations (users, Sanctum, subjects, papers, AI, progress) | ✅ Done |
+| 13 | `DatabaseSeeder`, `RolesAndPermissionsSeeder`, `SubjectSeeder` | ✅ Done |
+| 14 | Models: User, Subject, Chapter, Topic, PastPaper, AIConversation, AIMessage | ✅ Done |
+| 15 | Controllers: Auth, User, AITutor, PastPaper, Subject | ✅ Done |
+| 16 | Form Requests: Register, Login, UpdateProfile, ChatRequest | ✅ Done |
+| 17 | PestPHP tests: Auth (12 tests) + AITutor (7 tests) | ✅ Done |
+| 18 | `README.md` with setup + API docs | ✅ Done |
+| 19 | `.gitignore` | ✅ Done |
 
-> **BLOCKED** — Awaiting user decisions before starting:
-
-### Decisions needed:
-1. **LLM provider** — Which AI provider for the AI Tutor?
-   - Option A: Google Gemini API (Pro 1.5 / Flash 2.0)
-   - Option B: OpenAI GPT-4o
-   - Option C: Anthropic Claude 3.5
-
-2. **File storage** — Where to store uploaded past papers, images?
-   - Option A: Cloudflare R2 (cheapest, S3-compatible)
-   - Option B: AWS S3
-   - Option C: Backblaze B2
-
-3. **Custom domain** — Will a custom domain be used at launch?
-   - Option A: `edusmart.cm` (Cameroonian domain)
-   - Option B: Use free Vercel + Render subdomains for now
-   - Option C: `edusmart-ai.com` or `.app`
-
-4. **Backend repo location** — Where will the Laravel API live?
-   - Option A: Separate GitHub repo `Dev-Young237/EduSmart-API` (recommended)
-   - Option B: `backend/` subfolder in same repo
-
-### Phase 03 tasks (after decisions):
-
-| # | Task | Priority | Status | Acceptance Criteria |
-|---|------|----------|--------|---------------------|
-| 1 | `composer create-project laravel/laravel edusmart-api` | 🔴 High | Pending | Project created, runs locally |
-| 2 | Install packages: Sanctum, Spatie Permission, Pest | 🔴 High | Pending | All installed, 0 conflicts |
-| 3 | Configure `.env`: PostgreSQL, App URL, CORS origins | 🔴 High | Pending | DB connection works |
-| 4 | Create all 25+ database migrations | 🔴 High | Pending | `php artisan migrate` runs clean |
-| 5 | Seed: roles, permissions, educational systems, exam types | 🔴 High | Pending | Seeders run, DB populated |
-| 6 | Auth endpoints: register, login, logout, verify-email | 🔴 High | Pending | Returns correct JWT tokens |
-| 7 | `GET /api/v1/user` — authenticated user endpoint | 🔴 High | Pending | Returns user JSON |
-| 8 | Role-based middleware for super_admin, academic_admin, student | 🔴 High | Pending | Unauthorized returns 403 |
-| 9 | PestPHP tests for all auth flows | Medium | Pending | All tests pass |
-| 10 | Deploy to Render (web service + managed PostgreSQL) | 🔴 High | Pending | App accessible at render URL |
-| 11 | Configure CORS for Vercel frontend domain | 🔴 High | Pending | Frontend can call API |
-| 12 | Update frontend `.env` with API base URL | Medium | Pending | Axios uses real API |
+### Phase 03 tasks PENDING (require user action first):
+| # | Task | Blocker | Priority |
+|---|------|---------|----------|
+| 1 | Create GitHub repo `Dev-Young237/EduSmart-API` | User must create repo | 🔴 High |
+| 2 | `git init` + first push to new repo | Repo must exist first | 🔴 High |
+| 3 | `composer install` locally (requires PHP 8.2+) | PHP not installed locally | Medium |
+| 4 | Local PostgreSQL setup + `php artisan migrate --seed` | Needs local PG + PHP | Medium |
+| 5 | Set Render environment variables (sensitive secrets) | User must set in dashboard | 🔴 High |
+| 6 | Connect Render to `EduSmart-API` repo (Blueprint deploy) | Repo must exist + be on GitHub | 🔴 High |
 
 ---
 
-## PHASE 04 — Core Educational Features
+## PHASE 04 — Wire Frontend to Backend API
 
-> Pending Phase 03 completion.
+> Can begin after Phase 03 is deployed and backend URL is known.
 
-| # | Feature | Priority | Status |
-|---|---------|----------|--------|
-| 1 | Real past papers CRUD (upload, publish, download) | 🔴 High | Pending |
-| 2 | Question bank with subject/chapter/topic tagging | 🔴 High | Pending |
-| 3 | Exam Simulator (timed, auto-marked) | 🔴 High | Pending |
-| 4 | Course content management | Medium | Pending |
-| 5 | Revision Planner — calendar persistence | Medium | Pending |
-| 6 | Analytics — real student performance data | 🔴 High | Pending |
+| # | Task | Priority | Status |
+|---|------|----------|--------|
+| 1 | Add `VITE_API_BASE_URL` to frontend `.env` | 🔴 High | Pending |
+| 2 | Create `src/services/api.js` — axios instance with Bearer token interceptor | 🔴 High | Pending |
+| 3 | Wire `AuthModal.jsx` login/register to real API | 🔴 High | Pending |
+| 4 | Wire `AuthContext` to API — store token in localStorage | 🔴 High | Pending |
+| 5 | Wire `Dashboard.jsx` to `GET /api/v1/user` | Medium | Pending |
+| 6 | Wire `PastPapers.jsx` to `GET /api/v1/past-papers` | Medium | Pending |
+| 7 | Wire `AITutor.jsx` to `POST /api/v1/ai/chat` | 🔴 High | Pending |
+| 8 | Wire `Analytics.jsx` to real student progress data | Medium | Pending |
 
 ---
 
 ## PHASE 05 — AI & Mastery Engine
+> Pending Phase 04.
 
 | # | Feature | Priority | Status |
 |---|---------|----------|--------|
-| 1 | AI Tutor — secure LLM proxy via Laravel | 🔴 High | Pending |
-| 2 | Knowledge Mastery Map — real weakness detection | 🔴 High | Pending |
-| 3 | Personalized study recommendations | Medium | Pending |
-| 4 | Bilingual AI responses (EN/FR) | Medium | Pending |
+| 1 | Knowledge Mastery Map — real weakness detection from exam sessions | 🔴 High | Pending |
+| 2 | Personalized AI recommendations | Medium | Pending |
+| 3 | AI conversation context (remembers student's weak topics) | Medium | Pending |
 
 ---
 
 ## PHASE 06 — Cloud Deployment
-
 | # | Task | Priority | Status |
 |---|------|----------|--------|
-| 1 | Frontend: Vercel GitHub integration (auto-deploy on push to main) | 🔴 High | Pending |
-| 2 | Backend: Render deploy (Laravel + PostgreSQL) | 🔴 High | Pending |
-| 3 | Custom domain configuration (if approved) | Low | Pending |
-| 4 | SSL / HTTPS verification | Medium | Pending |
-| 5 | Environment variables in Vercel + Render dashboards | 🔴 High | Pending |
+| 1 | Frontend: Vercel GitHub integration (auto-deploy) | 🔴 High | Pending |
+| 2 | Backend: Render Blueprint deploy | 🔴 High | Pending |
+| 3 | Environment variable verification (Vercel + Render) | 🔴 High | Pending |
+| 4 | End-to-end API connectivity test (frontend → backend) | 🔴 High | Pending |
 
 ---
 
 ## PHASE 07 — Startup Validation
-
 | # | Task | Priority | Status |
 |---|------|----------|--------|
-| 1 | End-to-end flow test (register → verify → study → exam) | 🔴 High | Pending |
+| 1 | End-to-end flow test: register → verify → AI chat → download paper | 🔴 High | Pending |
 | 2 | Mobile responsiveness audit | Medium | Pending |
-| 3 | Performance audit (Lighthouse) | Medium | Pending |
-| 4 | Security audit (rate limiting, input sanitization, CORS) | 🔴 High | Pending |
-| 5 | Subscription / payment flow design | Low | Pending |
-| 6 | Beta launch checklist | Low | Pending |
+| 3 | Lighthouse performance audit | Medium | Pending |
+| 4 | Security audit: rate limiting, CORS, input sanitization | 🔴 High | Pending |
+| 5 | Beta launch checklist | Low | Pending |

@@ -20,7 +20,7 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNotification } from "../../context/NotificationContext";
-import { aiService } from "../../services/aiService";
+import { aiApi } from "../../services/api";
 import { MathRenderer } from "../../components/common/MathRenderer";
 import { Modal } from "../../components/common/Modal";
 
@@ -77,25 +77,22 @@ export function AITutor() {
     setStreamingText("");
 
     try {
-      // Connect to AI service abstraction
-      const response = await aiService.generateTutorResponse({
-        prompt: text,
-        history: messages,
+      // ── Real API call → Laravel backend → Gemini (server-side) ──────────
+      const res = await aiApi.chat(text, {
         subject,
         language,
-        system: user?.system || "Anglophone",
-        onChunk: (chunk) => {
-          setStreamingText(chunk);
-        }
+        conversationId: null, // future: persist conversation IDs
       });
+
+      const aiResponse = res.data?.data;
 
       setMessages((prev) => [
         ...prev,
         {
-          id: "ai_" + Date.now(),
-          from: "ai",
-          text: response.text,
-          source: response.source
+          id:     "ai_" + Date.now(),
+          from:   "ai",
+          text:   aiResponse?.message || "",
+          source: `Model: ${aiResponse?.model || "Gemini"} · ${aiResponse?.tokens_used || 0} tokens`
         }
       ]);
     } catch (err) {
