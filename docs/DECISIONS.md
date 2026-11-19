@@ -112,36 +112,73 @@
 
 ---
 
-## Decision 013 — LLM Provider (PENDING)
-**Date:** Pending
-**Decision:** Not yet made
-**Options:** Google Gemini API | OpenAI GPT-4o | Anthropic Claude 3.5
-**Constraint:** Must be called from Laravel backend only. Never expose API keys to frontend.
-**Status:** ⏳ Awaiting founder decision
+## Decision 013 — LLM Provider ✅ FINALIZED
+**Date:** 2026-11-19
+**Decision:** Google Gemini API — `gemini-3.8-flash` as default model
+**Rationale:**
+- Multilingual support (critical for EN/FR bilingual AI Tutor)
+- Fast inference, cost-effective for per-student query volume
+- `gemini-2.0-flash` confirmed deprecated/shutdown as of June 2026
+- `gemini-3.8-flash` is currently supported and available
+- Architecture is modular: model ID stored in `.env` as `GEMINI_MODEL=gemini-3.8-flash`
+- Future model changes require only an env variable update — no code changes
+
+**Implementation rules:**
+- API key stored in Laravel `.env` as `GEMINI_API_KEY`
+- All AI requests proxied via `App\Services\AI\GeminiService`
+- `AI_PROVIDER` env key allows future provider swap
+- Frontend never receives or stores the API key
+- Rate limiting and abuse protection handled in Laravel middleware
+
+**Status:** ✅ Locked
 
 ---
 
-## Decision 014 — File Storage (PENDING)
-**Date:** Pending
-**Decision:** Not yet made
-**Options:** Cloudflare R2 | AWS S3 | Backblaze B2
-**Use case:** Past paper PDFs, images, course materials
-**Status:** ⏳ Awaiting founder decision
+## Decision 014 — File Storage ✅ FINALIZED
+**Date:** 2026-11-19
+**Decision:** Cloudflare R2 (S3-compatible API)
+**Rationale:**
+- Zero egress fees (critical cost saving for PDF downloads at scale)
+- S3-compatible — Laravel's built-in `Storage` facade works via `league/flysystem-aws-s3-v3`
+- Free 10 GB storage tier
+- Credentials never exposed to frontend
+
+**Implementation rules:**
+- Credentials in Laravel `.env`: `CLOUDFLARE_R2_ACCESS_KEY`, `CLOUDFLARE_R2_SECRET_KEY`, `CLOUDFLARE_R2_BUCKET`, `CLOUDFLARE_R2_ENDPOINT`
+- Laravel disk name: `r2` defined in `config/filesystems.php`
+- Presigned URLs used for secure file downloads (time-limited)
+- File type validation enforced server-side (PDF, JPEG, PNG only)
+- Max upload size: 50 MB per file
+- Future: CDN via Cloudflare can be added without changing storage layer
+
+**Status:** ✅ Locked
 
 ---
 
-## Decision 015 — Custom Domain (PENDING)
-**Date:** Pending
-**Decision:** Not yet made
-**Options:** `edusmart.cm` | Vercel/Render free subdomains | other TLD
-**Status:** ⏳ Awaiting founder decision
+## Decision 015 — Custom Domain ✅ FINALIZED
+**Date:** 2026-11-19
+**Decision:** Free subdomains initially (Vercel + Render defaults)
+- Frontend: `edusmart-ai.vercel.app` (or Vercel-assigned)
+- Backend: `edusmart-api.onrender.com` (or Render-assigned)
+
+**Future migration plan (designed in from day 1):**
+- All frontend API base URL references use `VITE_API_BASE_URL` env variable
+- All CORS origins in Laravel use `FRONTEND_URL` env variable
+- Adding `edusmart.cm` requires only: DNS CNAME records + env variable updates
+- No code changes required for domain migration
+
+**Status:** ✅ Locked
 
 ---
 
-## Decision 016 — Backend Repository Location (PENDING)
-**Date:** Pending
-**Decision:** Not yet made
-**Options:**
-- Separate repo `Dev-Young237/EduSmart-API` (recommended — cleaner CI/CD separation)
-- `backend/` subfolder in same repo
-**Status:** ⏳ Awaiting founder decision
+## Decision 016 — Backend Repository Location ✅ FINALIZED
+**Date:** 2026-11-19
+**Decision:** Separate GitHub repository — `Dev-Young237/EduSmart-API`
+**Rationale:**
+- Independent CI/CD pipelines (Render auto-deploy on backend push)
+- Cleaner separation of concerns
+- Different deployment environments and secrets
+- API versioning and contracts documented independently
+
+**Repository:** `https://github.com/Dev-Young237/EduSmart-API` (to be created by user)
+**Status:** ✅ Locked — repo not yet created (awaiting explicit user authorization)
