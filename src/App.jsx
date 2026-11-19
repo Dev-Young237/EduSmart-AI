@@ -1,16 +1,18 @@
-
-import React, { useState } from "react";
-import { LanguageProvider, useLanguage } from "./context/LanguageContext";
+import React, { Suspense } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LearningProvider } from "./context/LearningContext";
-import { NotificationProvider, useNotification } from "./context/NotificationContext";
+import { NotificationProvider } from "./context/NotificationContext";
+import { ProtectedRoute } from "./components/router/ProtectedRoute";
+import { ErrorBoundary } from "./components/common/ErrorBoundary";
 
-// Layout components
+// ── Student shell & pages ──────────────────────────────────────
 import { Sidebar } from "./components/layout/Sidebar";
 import { Topbar } from "./components/layout/Topbar";
 import { NotificationDrawer } from "./components/layout/NotificationDrawer";
+import { AuthModal } from "./pages/Auth/AuthModal";
 
-// Pages
 import { LandingPage } from "./pages/LandingPage/LandingPage";
 import { Dashboard } from "./pages/Dashboard/Dashboard";
 import { AITutor } from "./pages/AITutor/AITutor";
@@ -21,78 +23,49 @@ import { Courses } from "./pages/Courses/Courses";
 import { RevisionPlanner } from "./pages/RevisionPlanner/RevisionPlanner";
 import { Analytics } from "./pages/Analytics/Analytics";
 import { Settings } from "./pages/Settings/Settings";
-import { AuthModal } from "./pages/Auth/AuthModal";
+
+// ── Admin dashboards ───────────────────────────────────────────
+import { SuperAdminDashboard } from "./pages/SuperAdmin/SuperAdminDashboard";
+import { AcademicAdminDashboard } from "./pages/AcademicAdmin/AcademicAdminDashboard";
 
 import { CheckCircle2, AlertCircle } from "lucide-react";
+import { useNotification } from "./context/NotificationContext";
 import "./styles.css";
 
-function MainAppShell() {
-  const [currentPage, setCurrentPage] = useState("Dashboard");
-  const [mobileOpen, setMobileOpen] = useState(false);
+// ─────────────────────────────────────────────────────────────────
+// Student shell wraps the full layout (sidebar + topbar + content)
+// ─────────────────────────────────────────────────────────────────
+function StudentShell({ children }) {
+  const [currentPage, setCurrentPage] = React.useState("Dashboard");
+  const [mobileOpen, setMobileOpen] = React.useState(false);
   const { toast } = useNotification();
-  const { isAuthenticated } = useAuth();
 
-  // If user chooses Landing page, show public homepage
-  if (currentPage === "Landing") {
-    return (
-      <>
-        <LandingPage onEnterApp={() => setCurrentPage("Dashboard")} />
-        <AuthModal />
-        {toast && (
-          <div className="toast">
-            {toast.type === "warning" ? <AlertCircle size={17} /> : <CheckCircle2 size={17} />}
-            <span>{toast.message}</span>
-          </div>
-        )}
-      </>
-    );
-  }
-
+  // Map URL-based page prop to sidebar state when child passes it
   return (
     <div className="app-shell">
-      {/* Sidebar Navigation */}
       <Sidebar
         currentPage={currentPage}
         setPage={setCurrentPage}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
       />
-
-      {/* Main Learning Space Area */}
       <main className="main-area">
         <Topbar
           currentPage={currentPage}
           setPage={setCurrentPage}
           setMobileOpen={setMobileOpen}
         />
-
         <div className="page-content animate-fade-in">
-          {currentPage === "Dashboard" && <Dashboard setPage={setCurrentPage} />}
-          {currentPage === "AI Tutor" && <AITutor />}
-          {currentPage === "Knowledge Map" && <KnowledgeMasteryMap setPage={setCurrentPage} />}
-          {currentPage === "Past Papers" && <PastPapers />}
-          {currentPage === "Exam Simulator" && <ExamSimulator setPage={setCurrentPage} />}
-          {currentPage === "Courses" && <Courses setPage={setCurrentPage} />}
-          {currentPage === "Revision Planner" && <RevisionPlanner setPage={setCurrentPage} />}
-          {currentPage === "Analytics" && <Analytics setPage={setCurrentPage} />}
-          {currentPage === "Settings" && <Settings />}
+          {children}
         </div>
       </main>
-
-      {/* Slide-over Notifications Centre */}
       <NotificationDrawer />
-
-      {/* Authentication Dialog (Login / Register / Verify) */}
       <AuthModal />
-
-      {/* Global Interactive Toast Alert */}
       {toast && (
         <div className="toast">
-          {toast.type === "warning" ? (
-            <AlertCircle size={17} style={{ color: "#f59e0b" }} />
-          ) : (
-            <CheckCircle2 size={17} style={{ color: "#10b981" }} />
-          )}
+          {toast.type === "warning"
+            ? <AlertCircle size={17} style={{ color: "#f59e0b" }} />
+            : <CheckCircle2 size={17} style={{ color: "#10b981" }} />}
           <span>{toast.message}</span>
         </div>
       )}
@@ -100,13 +73,110 @@ function MainAppShell() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────
+// Loading spinner for Suspense boundaries
+// ─────────────────────────────────────────────────────────────────
+function PageLoader() {
+  return (
+    <div className="page-loader">
+      <div className="page-loader__spinner" />
+      <p>Loading…</p>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Router — decides which dashboard based on role
+// ─────────────────────────────────────────────────────────────────
+function AppRouter() {
+  const { isAuthenticated, user } = useAuth();
+
+  return (
+    <BrowserRouter>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* Public */}
+          <Route path="/" element={<LandingPage onEnterApp={() => {}} />} />
+          <Route path="/login"    element={<LandingPage onEnterApp={() => {}} />} />
+          <Route path="/register" element={<LandingPage onEnterApp={() => {}} />} />
+
+          {/* Super Admin */}
+          <Route path="/admin/*" element={
+            <ProtectedRoute role="super_admin">
+              <ErrorBoundary>
+                <SuperAdminDashboard />
+              </ErrorBoundary>
+            </ProtectedRoute>
+          } />
+
+          {/* Academic Admin */}
+          <Route path="/academic/*" element={
+            <ProtectedRoute role="academic_admin">
+              <ErrorBoundary>
+                <AcademicAdminDashboard />
+              </ErrorBoundary>
+            </ProtectedRoute>
+          } />
+
+          {/* Student routes — all wrapped in StudentShell */}
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <ErrorBoundary>
+                <StudentShell>
+                  <Dashboard setPage={() => {}} />
+                </StudentShell>
+              </ErrorBoundary>
+            </ProtectedRoute>
+          } />
+          <Route path="/ai-tutor" element={
+            <ProtectedRoute><ErrorBoundary><StudentShell><AITutor /></StudentShell></ErrorBoundary></ProtectedRoute>
+          } />
+          <Route path="/knowledge-map" element={
+            <ProtectedRoute><ErrorBoundary><StudentShell><KnowledgeMasteryMap setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+          } />
+          <Route path="/past-papers" element={
+            <ProtectedRoute><ErrorBoundary><StudentShell><PastPapers /></StudentShell></ErrorBoundary></ProtectedRoute>
+          } />
+          <Route path="/exam-simulator" element={
+            <ProtectedRoute><ErrorBoundary><StudentShell><ExamSimulator setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+          } />
+          <Route path="/courses" element={
+            <ProtectedRoute><ErrorBoundary><StudentShell><Courses setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+          } />
+          <Route path="/revision-planner" element={
+            <ProtectedRoute><ErrorBoundary><StudentShell><RevisionPlanner setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+          } />
+          <Route path="/analytics" element={
+            <ProtectedRoute><ErrorBoundary><StudentShell><Analytics setPage={() => {}} /></StudentShell></ErrorBoundary></ProtectedRoute>
+          } />
+          <Route path="/settings" element={
+            <ProtectedRoute><ErrorBoundary><StudentShell><Settings /></StudentShell></ErrorBoundary></ProtectedRoute>
+          } />
+
+          {/* Smart default redirect based on role */}
+          <Route path="*" element={
+            isAuthenticated
+              ? user?.role === "super_admin"    ? <Navigate to="/admin"     replace />
+              : user?.role === "academic_admin" ? <Navigate to="/academic"  replace />
+              : <Navigate to="/dashboard" replace />
+              : <Navigate to="/" replace />
+          } />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Root — context providers wrap everything
+// ─────────────────────────────────────────────────────────────────
 export default function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
         <LearningProvider>
           <NotificationProvider>
-            <MainAppShell />
+            <AppRouter />
           </NotificationProvider>
         </LearningProvider>
       </AuthProvider>
