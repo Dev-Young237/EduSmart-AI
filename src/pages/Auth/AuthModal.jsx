@@ -56,6 +56,28 @@ export function AuthModal() {
     }
   };
 
+  const handleQuickDemo = async (role) => {
+    const creds = {
+      student:        { email: "student@edusmart.cm", name: "Samuel Peniel" },
+      academic_admin: { email: "academic@edusmart.cm", name: "Academic Admin" },
+      super_admin:    { email: "admin@edusmart.cm", name: "Super Admin" },
+    };
+    const c = creds[role] || creds.student;
+    setEmail(c.email);
+    setPassword("EduSmart@2026!");
+    setIsSubmitting(true);
+    setApiError("");
+    try {
+      const result = await login(c.email, "EduSmart@2026!");
+      showToast(`Logged in as ${c.name}!`);
+      redirectByRole(result?.role || role);
+    } catch (err) {
+      setApiError(err.message || "Demo login failed");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     if (!name || !email) {
@@ -238,6 +260,72 @@ export function AuthModal() {
             >
               {t("auth.signUp")}
             </button>
+          </div>
+
+          {/* Quick Demo Dashboard Access */}
+          <div style={{ marginTop: "14px", paddingTop: "12px", borderTop: "1px dashed #e2e8f0" }}>
+            <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", marginBottom: "8px", textAlign: "center", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+              ⚡ Launch Dashboard Directly (Demo Mode)
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={() => handleQuickDemo("student")}
+                disabled={isSubmitting}
+                style={{
+                  padding: "8px 6px",
+                  borderRadius: "8px",
+                  border: "1px solid #bfdbfe",
+                  background: "#eff6ff",
+                  color: "#1d4ed8",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  textAlign: "center"
+                }}
+                title="Student Dashboard (/dashboard)"
+              >
+                🎓 Student
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickDemo("academic_admin")}
+                disabled={isSubmitting}
+                style={{
+                  padding: "8px 6px",
+                  borderRadius: "8px",
+                  border: "1px solid #99f6e4",
+                  background: "#f0fdfa",
+                  color: "#0f766e",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  textAlign: "center"
+                }}
+                title="Academic Admin Dashboard (/academic)"
+              >
+                🏛️ Academic
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickDemo("super_admin")}
+                disabled={isSubmitting}
+                style={{
+                  padding: "8px 6px",
+                  borderRadius: "8px",
+                  border: "1px solid #fecaca",
+                  background: "#fef2f2",
+                  color: "#b91c1c",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  textAlign: "center"
+                }}
+                title="Super Admin Dashboard (/admin)"
+              >
+                🛡️ Super Admin
+              </button>
+            </div>
           </div>
         </form>
       )}

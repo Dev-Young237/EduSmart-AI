@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   BookOpen, FileText, HelpCircle, GraduationCap,
   Layers, CheckSquare, ChevronRight, Menu, X,
@@ -20,7 +21,8 @@ const NAV_ITEMS = [
 ];
 
 export function AcademicAdminDashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, switchRole } = useAuth();
+  const navigate = useNavigate();
   const [page, setPage] = useState("overview");
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -93,6 +95,32 @@ export function AcademicAdminDashboard() {
             </div>
           </div>
           <div className="admin-topbar__right">
+            <select
+              value={user?.role || "academic_admin"}
+              onChange={(e) => {
+                const newRole = e.target.value;
+                switchRole(newRole);
+                if (newRole === "super_admin") navigate("/admin");
+                else if (newRole === "academic_admin") navigate("/academic");
+                else navigate("/dashboard");
+              }}
+              style={{
+                padding: "4px 8px",
+                borderRadius: "6px",
+                border: "1px solid #cbd5e1",
+                fontSize: "11px",
+                fontWeight: 700,
+                background: "#ffffff",
+                color: "#1e293b",
+                cursor: "pointer",
+                marginRight: "6px"
+              }}
+              title="Switch Dashboard"
+            >
+              <option value="student">🎓 Student Dashboard</option>
+              <option value="academic_admin">🏛️ Academic Admin</option>
+              <option value="super_admin">🛡️ Super Admin</option>
+            </select>
             <span className="admin-badge admin-badge--teal">Academic Admin</span>
             <button className="admin-topbar__icon-btn"><Bell size={18}/></button>
             <div className="admin-avatar admin-avatar--teal admin-avatar--sm">

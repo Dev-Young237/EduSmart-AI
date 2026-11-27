@@ -11,8 +11,18 @@ import { useAuth } from "../../context/AuthContext";
  *   <ProtectedRoute role="academic_admin">
  */
 export function ProtectedRoute({ children, role }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isLoading } = useAuth();
   const location = useLocation();
+
+  // Still checking session from localStorage / backend
+  if (isLoading) {
+    return (
+      <div className="page-loader" style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
+        <div className="page-loader__spinner" />
+        <p style={{ marginTop: "12px", color: "#64748b", fontSize: "13px" }}>Loading session…</p>
+      </div>
+    );
+  }
 
   // Not logged in → redirect to login, preserve intended destination
   if (!isAuthenticated) {

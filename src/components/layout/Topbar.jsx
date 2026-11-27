@@ -26,7 +26,7 @@ const PATH_LABELS = {
 
 export function Topbar({ setMobileOpen }) {
   const { language, setLanguage, t } = useLanguage();
-  const { user } = useAuth();
+  const { user, switchRole } = useAuth();
   const { unreadCount, setIsDrawerOpen } = useNotification();
   const navigate = useNavigate();
   const location = useLocation();
@@ -77,6 +77,33 @@ export function Topbar({ setMobileOpen }) {
           <Globe size={14} />
           <span>{t("nav.home")}</span>
         </button>
+
+        {/* Dashboard Switcher */}
+        <select
+          value={user?.role || "student"}
+          onChange={(e) => {
+            const newRole = e.target.value;
+            switchRole(newRole);
+            if (newRole === "super_admin") navigate("/admin");
+            else if (newRole === "academic_admin") navigate("/academic");
+            else navigate("/dashboard");
+          }}
+          style={{
+            padding: "6px 10px",
+            borderRadius: "8px",
+            border: "1px solid #cbd5e1",
+            fontSize: "11px",
+            fontWeight: 700,
+            background: "#f8fafc",
+            color: "#1e293b",
+            cursor: "pointer"
+          }}
+          title="Switch Dashboard"
+        >
+          <option value="student">🎓 Student Dashboard</option>
+          <option value="academic_admin">🏛️ Academic Admin</option>
+          <option value="super_admin">🛡️ Super Admin</option>
+        </select>
 
         {/* Bilingual Language Selector */}
         <div className="language-select">

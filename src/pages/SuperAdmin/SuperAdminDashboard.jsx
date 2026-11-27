@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Users, UserCog, Settings, FileText,
   ShieldCheck, BarChart3, LogOut, Menu, X, Bell,
@@ -23,7 +24,8 @@ const NAV_ITEMS = [
 ];
 
 export function SuperAdminDashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, switchRole } = useAuth();
+  const navigate = useNavigate();
   const { language, setLanguage } = useLanguage();
   const [page, setPage] = useState("overview");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -111,6 +113,32 @@ export function SuperAdminDashboard() {
             </div>
           </div>
           <div className="admin-topbar__right">
+            <select
+              value={user?.role || "super_admin"}
+              onChange={(e) => {
+                const newRole = e.target.value;
+                switchRole(newRole);
+                if (newRole === "super_admin") navigate("/admin");
+                else if (newRole === "academic_admin") navigate("/academic");
+                else navigate("/dashboard");
+              }}
+              style={{
+                padding: "4px 8px",
+                borderRadius: "6px",
+                border: "1px solid #cbd5e1",
+                fontSize: "11px",
+                fontWeight: 700,
+                background: "#ffffff",
+                color: "#1e293b",
+                cursor: "pointer",
+                marginRight: "6px"
+              }}
+              title="Switch Dashboard"
+            >
+              <option value="student">🎓 Student Dashboard</option>
+              <option value="academic_admin">🏛️ Academic Admin</option>
+              <option value="super_admin">🛡️ Super Admin</option>
+            </select>
             <span className="admin-badge admin-badge--red">Super Admin</span>
             <button className="admin-topbar__icon-btn">
               <Bell size={18} />

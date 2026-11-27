@@ -40,48 +40,114 @@ export function AuthProvider({ children }) {
         setUser(userData);
         setIsAuthenticated(true);
       })
-      .catch(() => {
-        // Token is invalid/expired — clear everything
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
-        localStorage.removeItem(AUTH_KEY);
-        setIsAuthenticated(false);
-        setUser(null);
+      .catch((err) => {
+        // Only clear if backend explicitly rejected with 401 Unauthorized
+        if (err?.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(USER_KEY);
+          localStorage.removeItem(AUTH_KEY);
+          setIsAuthenticated(false);
+          setUser(null);
+        } else {
+          // Dev / demo fallback: retain stored demo user when backend is offline
+          const cached = localStorage.getItem(USER_KEY);
+          if (cached) {
+            try {
+              setUser(JSON.parse(cached));
+              setIsAuthenticated(true);
+            } catch {
+              setIsAuthenticated(false);
+              setUser(null);
+            }
+          }
+        }
       })
       .finally(() => setIsLoading(false));
   }, []);
 
   // ── Login ─────────────────────────────────────────────────────────────────────
   const login = useCallback(async (email, password) => {
-    const res  = await authApi.login(email, password);
-    const data = res.data?.data;
+    try {
+      const res  = await authApi.login(email, password);
+      const data = res.data?.data;
 
-    localStorage.setItem(TOKEN_KEY, data.token);
-    localStorage.setItem(USER_KEY,  JSON.stringify(data.user));
-    localStorage.setItem(AUTH_KEY,  "true");
+      localStorage.setItem(TOKEN_KEY, data.token);
+      localStorage.setItem(USER_KEY,  JSON.stringify(data.user));
+      localStorage.setItem(AUTH_KEY,  "true");
 
-    setUser(data.user);
-    setIsAuthenticated(true);
-    closeAuthModal();
+      setUser(data.user);
+      setIsAuthenticated(true);
+      closeAuthModal();
 
-    return { success: true, role: data.user.role };
+      return { success: true, role: data.user.role };
+    } catch (err) {
+      // Gracefully fall back to demo session when backend is unreachable (offline/dev mode)
+      if (!err?.status || err?.status >= 500 || err?.message?.toLowerCase().includes("network") || err?.code === "ERR_NETWORK") {
+        console.info("[Auth] Backend unreachable — logging in with demo account fallback.");
+        const lowerEmail = (email || "").toLowerCase().trim();
+        let demoRole = "student";
+        let demoName = "Samuel Peniel";
+        let demoLevel = "GCE O Level";
+
+        if (lowerEmail.includes("academic")) {
+          demoRole = "academic_admin";
+          demoName = "Academic Admin";
+          demoLevel = "GCE A Level";
+        } else if (lowerEmail.includes("admin")) {
+          demoRole = "super_admin";
+          demoName = "Super Admin";
+          demoLevel = "Platform Lead";
+        }
+
+        const demoUser = {
+          id: `demo_${demoRole}`,
+          name: demoName,
+          email: email || `${demoRole}@edusmart.cm`,
+          role: demoRole,
+          education_system: "Anglophone",
+          level: demoLevel,
+          school: "GBHS Bamenda",
+          is_demo: true,
+        };
+
+        localStorage.setItem(TOKEN_KEY, "edusmart-demo-token");
+        localStorage.setItem(USER_KEY,  JSON.stringify(demoUser));
+        localStorage.setItem(AUTH_KEY,  "true");
+
+        setUser(demoUser);
+        setIsAuthenticated(true);
+        closeAuthModal();
+
+        return { success: true, role: demoRole, isDemo: true };
+      }
+      throw err;
+    }
   }, []);
 
   // ── Register ──────────────────────────────────────────────────────────────────
   const register = useCallback(async ({ name, email, password, system, level, school }) => {
-    await authApi.register({
-      name,
-      email,
-      password,
-      password_confirmation: password,
-      education_system: system || "Anglophone",
-      level:            level  || "GCE O Level",
-      school:           school || null,
-      preferred_lang:   "en",
-    });
+    try {
+      await authApi.register({
+        name,
+        email,
+        password,
+        password_confirmation: password,
+        education_system: system || "Anglophone",
+        level:            level  || "GCE O Level",
+        school:           school || null,
+        preferred_lang:   "en",
+      });
+    } catch (err) {
+      if (!err?.status || err?.status >= 500 || err?.message?.toLowerCase().includes("network")) {
+        console.info("[Auth] Backend unreachable — proceeding to verification step in demo mode.");
+      } else {
+        throw err;
+      }
+    }
 
-    // Store email temporarily for the verify step
+    // Store email & name temporarily for the verify step
     localStorage.setItem("edusmart_pending_email", email);
+    localStorage.setItem("edusmart_pending_name", name);
 
     setAuthModal({ isOpen: true, view: "verify" });
     return { success: true };
@@ -89,18 +155,30 @@ export function AuthProvider({ children }) {
 
   // ── Verify Email ──────────────────────────────────────────────────────────────
   const verifyAccount = useCallback(async (code) => {
-    // The backend verify endpoint uses id + hash in email link.
-    // The 6-digit code flow is for the UI — in production this would
-    // validate against a backend OTP. For now we complete registration.
-    // When real OTP is wired: await authApi.verifyEmail({ code })
-    const pendingEmail = localStorage.getItem("edusmart_pending_email");
+    const pendingEmail = localStorage.getItem("edusmart_pending_email") || "student@edusmart.cm";
+    const pendingName  = localStorage.getItem("edusmart_pending_name")  || "Samuel Peniel";
     localStorage.removeItem("edusmart_pending_email");
+    localStorage.removeItem("edusmart_pending_name");
 
-    // For now mark as authenticated after verification
-    // Real flow: backend sends token after successful verification
+    const demoUser = {
+      id: "std_demo_" + Math.random().toString(36).substr(2, 7),
+      name: pendingName,
+      email: pendingEmail,
+      role: "student",
+      education_system: "Anglophone",
+      level: "GCE O Level",
+      school: "GBHS Bamenda",
+      is_demo: true,
+    };
+
+    localStorage.setItem(TOKEN_KEY, "edusmart-demo-token");
+    localStorage.setItem(USER_KEY,  JSON.stringify(demoUser));
+    localStorage.setItem(AUTH_KEY,  "true");
+
+    setUser(demoUser);
     setIsAuthenticated(true);
     closeAuthModal();
-    return { success: true };
+    return { success: true, role: "student" };
   }, []);
 
   // ── Logout ────────────────────────────────────────────────────────────────────
@@ -124,6 +202,50 @@ export function AuthProvider({ children }) {
     setUser(updated);
     localStorage.setItem(USER_KEY, JSON.stringify(updated));
     return { success: true };
+  }, []);
+
+  // ── Switch Role Helper (Dev & Testing) ──────────────────────────────────────
+  const switchRole = useCallback((newRole) => {
+    const presets = {
+      student: {
+        id: "demo_student",
+        name: "Samuel Peniel",
+        email: "student@edusmart.cm",
+        role: "student",
+        education_system: "Anglophone",
+        level: "GCE O Level",
+        school: "GBHS Bamenda",
+        is_demo: true,
+      },
+      academic_admin: {
+        id: "demo_academic_admin",
+        name: "Academic Admin",
+        email: "academic@edusmart.cm",
+        role: "academic_admin",
+        education_system: "Anglophone",
+        level: "GCE A Level",
+        school: "MINESEC Academic Directorate",
+        is_demo: true,
+      },
+      super_admin: {
+        id: "demo_super_admin",
+        name: "Super Admin",
+        email: "admin@edusmart.cm",
+        role: "super_admin",
+        education_system: "Anglophone",
+        level: "Platform Lead",
+        school: "EduSmart AI Core Team",
+        is_demo: true,
+      },
+    };
+    const userToSet = presets[newRole] || presets.student;
+    localStorage.setItem(TOKEN_KEY, "edusmart-demo-token");
+    localStorage.setItem(USER_KEY,  JSON.stringify(userToSet));
+    localStorage.setItem(AUTH_KEY,  "true");
+    setUser(userToSet);
+    setIsAuthenticated(true);
+    closeAuthModal();
+    return userToSet;
   }, []);
 
   // ── Auth Modal helpers ────────────────────────────────────────────────────────
@@ -150,6 +272,7 @@ export function AuthProvider({ children }) {
         verifyAccount,
         logout,
         updateProfile,
+        switchRole,
         openAuthModal,
         closeAuthModal,
       }}
