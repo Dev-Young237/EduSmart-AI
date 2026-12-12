@@ -39,7 +39,6 @@ import "./styles.css";
 // ─────────────────────────────────────────────────────────────────
 function StudentShell({ children }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const { toast } = useNotification();
 
   return (
     <div className="app-shell">
@@ -56,15 +55,6 @@ function StudentShell({ children }) {
         </div>
       </main>
       <NotificationDrawer />
-      <AuthModal />
-      {toast && (
-        <div className="toast">
-          {toast.type === "warning"
-            ? <AlertCircle size={17} style={{ color: "#f59e0b" }} />
-            : <CheckCircle2 size={17} style={{ color: "#10b981" }} />}
-          <span>{toast.message}</span>
-        </div>
-      )}
     </div>
   );
 }
@@ -85,15 +75,26 @@ function PageLoader() {
 // LandingWrapper — gives LandingPage access to useNavigate
 // (must be inside BrowserRouter, so we cannot use navigate in AppRouter directly)
 // ─────────────────────────────────────────────────────────────────
-function LandingWrapper() {
+function LandingWrapper({ initialModalView }) {
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, openAuthModal } = useAuth();
 
-  const handleEnterApp = () => {
-    if (!isAuthenticated) return; // AuthModal will open from LandingPage
+  React.useEffect(() => {
+    if (!isAuthenticated && initialModalView) {
+      openAuthModal(initialModalView);
+    }
+  }, [isAuthenticated, initialModalView]);
+
+  const handleEnterApp = (targetPath) => {
+    const destination = typeof targetPath === "string" ? targetPath : "/dashboard";
+    if (!isAuthenticated) {
+      sessionStorage.setItem("edusmart_intended_path", destination);
+      openAuthModal("login");
+      return;
+    }
     if (user?.role === "super_admin")    return navigate("/admin");
     if (user?.role === "academic_admin") return navigate("/academic");
-    navigate("/dashboard");
+    navigate(destination);
   };
 
   return <LandingPage onEnterApp={handleEnterApp} />;
@@ -104,6 +105,7 @@ function LandingWrapper() {
 // ─────────────────────────────────────────────────────────────────
 function AppRouter() {
   const { isAuthenticated, user } = useAuth();
+  const { toast } = useNotification();
 
   return (
     <BrowserRouter>
@@ -111,8 +113,8 @@ function AppRouter() {
         <Routes>
           {/* Public */}
           <Route path="/"         element={<LandingWrapper />} />
-          <Route path="/login"    element={<LandingWrapper />} />
-          <Route path="/register" element={<LandingWrapper />} />
+          <Route path="/login"    element={<LandingWrapper initialModalView="login" />} />
+          <Route path="/register" element={<LandingWrapper initialModalView="register" />} />
 
           {/* Super Admin */}
           <Route path="/admin/*" element={
@@ -177,6 +179,15 @@ function AppRouter() {
           } />
         </Routes>
       </Suspense>
+      <AuthModal />
+      {toast && (
+        <div className="toast">
+          {toast.type === "warning"
+            ? <AlertCircle size={17} style={{ color: "#f59e0b" }} />
+            : <CheckCircle2 size={17} style={{ color: "#10b981" }} />}
+          <span>{toast.message}</span>
+        </div>
+      )}
     </BrowserRouter>
   );
 }

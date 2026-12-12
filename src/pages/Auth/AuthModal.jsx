@@ -17,9 +17,11 @@ export function AuthModal() {
   const [apiError, setApiError] = useState("");
 
   const redirectByRole = (role) => {
+    const intended = sessionStorage.getItem("edusmart_intended_path");
+    sessionStorage.removeItem("edusmart_intended_path");
     if (role === "super_admin")    return navigate("/admin");
     if (role === "academic_admin") return navigate("/academic");
-    navigate("/dashboard");
+    navigate(intended || "/dashboard");
   };
 
   const [view, setView] = useState(authModal.view || "login");
@@ -459,21 +461,54 @@ export function AuthModal() {
             </div>
           </div>
 
+          <div>
+            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "5px" }}>
+              {t("auth.password")}
+            </label>
+            <div style={{ position: "relative" }}>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Min. 8 characters"
+                minLength={8}
+                required
+                style={{
+                  width: "100%",
+                  padding: "9px 12px 9px 36px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px"
+                }}
+              />
+              <Lock size={15} color="#94a3b8" style={{ position: "absolute", left: "12px", top: "11px" }} />
+            </div>
+          </div>
+
           <button
             type="submit"
+            disabled={isSubmitting}
             style={{
-              backgroundColor: "#3478f6",
+              backgroundColor: isSubmitting ? "#93c5fd" : "#3478f6",
               color: "#ffffff",
               padding: "11px",
               borderRadius: "9px",
               fontWeight: 700,
               fontSize: "13px",
               marginTop: "4px",
-              boxShadow: "0 4px 12px rgba(52, 120, 246, 0.25)"
+              boxShadow: "0 4px 12px rgba(52, 120, 246, 0.25)",
+              cursor: isSubmitting ? "not-allowed" : "pointer",
+              opacity: isSubmitting ? 0.8 : 1,
             }}
           >
-            {t("auth.signUp")}
+            {isSubmitting ? "Creating account…" : t("auth.signUp")}
           </button>
+
+          {apiError && (
+            <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "8px", padding: "10px 12px", fontSize: "12px", color: "#dc2626" }}>
+              {apiError}
+            </div>
+          )}
 
           <p style={{ fontSize: "10px", color: "#94a3b8", textAlign: "center", margin: 0 }}>
             {t("auth.termsAgree")}

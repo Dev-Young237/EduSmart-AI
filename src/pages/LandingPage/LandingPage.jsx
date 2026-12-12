@@ -150,7 +150,7 @@ export function LandingPage({ onEnterApp }) {
 
             {isAuthenticated ? (
               <button
-                onClick={onEnterApp}
+                onClick={() => onEnterApp("/dashboard")}
                 style={{
                   backgroundColor: "#3478f6",
                   color: "#ffffff",
@@ -306,7 +306,7 @@ export function LandingPage({ onEnterApp }) {
             </button>
 
             <button
-              onClick={onEnterApp}
+              onClick={() => onEnterApp("/exam-simulator")}
               style={{
                 backgroundColor: "#ffffff",
                 color: "#1e293b",
@@ -599,7 +599,7 @@ export function LandingPage({ onEnterApp }) {
               </div>
 
               <button
-                onClick={onEnterApp}
+                onClick={() => onEnterApp("/knowledge-map")}
                 style={{
                   backgroundColor: "#7c6cdb",
                   color: "#ffffff",
@@ -944,10 +944,10 @@ export function LandingPage({ onEnterApp }) {
           <div>
             <b style={{ color: "#ffffff", fontSize: "13px", display: "block", marginBottom: "12px" }}>Platform</b>
             <div style={{ display: "grid", gap: "8px", fontSize: "12px" }}>
-              <span onClick={onEnterApp} style={{ cursor: "pointer", color: "#38bdf8" }}>Student Dashboard</span>
-              <span onClick={onEnterApp} style={{ cursor: "pointer", color: "#38bdf8" }}>AI Tutor</span>
-              <span onClick={onEnterApp} style={{ cursor: "pointer", color: "#38bdf8" }}>Past Papers Library</span>
-              <span onClick={onEnterApp} style={{ cursor: "pointer", color: "#38bdf8" }}>Exam Simulator</span>
+              <span onClick={() => onEnterApp("/dashboard")} style={{ cursor: "pointer", color: "#38bdf8" }}>Student Dashboard</span>
+              <span onClick={() => onEnterApp("/ai-tutor")} style={{ cursor: "pointer", color: "#38bdf8" }}>AI Tutor</span>
+              <span onClick={() => onEnterApp("/past-papers")} style={{ cursor: "pointer", color: "#38bdf8" }}>Past Papers Library</span>
+              <span onClick={() => onEnterApp("/exam-simulator")} style={{ cursor: "pointer", color: "#38bdf8" }}>Exam Simulator</span>
             </div>
           </div>
         </div>
