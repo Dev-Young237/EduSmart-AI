@@ -7,6 +7,7 @@
 ## ✅ PHASE 02 — Frontend Completion — DONE
 ## ✅ PHASE 03 — Laravel Backend Scaffold — DONE (local files, push pending)
 ## ✅ PHASE 04 — Frontend ↔ Backend API Wiring — DONE
+## ✅ PHASE 05 — AI & Mastery Engine — DONE
 
 ---
 
@@ -23,15 +24,15 @@
 
 ---
 
-## PHASE 05 — AI & Mastery Engine
+## PHASE 05 — AI & Mastery Engine (Completed)
 
 | # | Task | Priority | Files | Status |
 |---|------|----------|-------|--------|
-| 1 | Wire `KnowledgeMasteryMap.jsx` to real topic mastery data from API | 🔴 High | `src/pages/KnowledgeMasteryMap/KnowledgeMasteryMap.jsx` | ⏳ Pending |
-| 2 | Add `conversationId` state to `AITutor.jsx` — persist conversation across messages | 🔴 High | `src/pages/AITutor/AITutor.jsx` | ⏳ Pending |
-| 3 | Pass student's weak topics as context in AI chat requests (from mastery data) | Medium | `src/pages/AITutor/AITutor.jsx`, `src/services/api.js` | ⏳ Pending |
-| 4 | Wire `Analytics.jsx` to real student progress data | Medium | `src/pages/Analytics/Analytics.jsx` | ⏳ Pending |
-| 5 | Wire `ExamSimulator.jsx` — connect to exam sessions API (Phase 05) | Medium | `src/pages/ExamSimulator/ExamSimulator.jsx` | ⏳ Pending |
+| 1 | Wire `KnowledgeMasteryMap.jsx` to real topic mastery data from API | 🔴 High | `src/pages/KnowledgeMasteryMap/KnowledgeMasteryMap.jsx`, `MasteryController.php` | ✅ Done |
+| 2 | Add `conversationId` state to `AITutor.jsx` — persist conversation across messages | 🔴 High | `src/pages/AITutor/AITutor.jsx`, `AITutorController.php` | ✅ Done |
+| 3 | Pass student's weak topics as context in AI chat requests (from mastery data) | Medium | `src/pages/AITutor/AITutor.jsx`, `GeminiService.php` | ✅ Done |
+| 4 | Wire `Analytics.jsx` & `Dashboard.jsx` to real student progress data | Medium | `src/pages/Analytics/Analytics.jsx`, `src/pages/Dashboard/Dashboard.jsx`, `AnalyticsController.php` | ✅ Done |
+| 5 | Wire `ExamSimulator.jsx` & `RevisionPlanner.jsx` to backend APIs | Medium | `ExamSessionController.php`, `RevisionPlanController.php` | ✅ Done |
 
 ---
 

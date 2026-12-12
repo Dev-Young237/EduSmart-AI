@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Trophy,
   Target,
@@ -24,12 +24,35 @@ import {
 } from "recharts";
 import { useLanguage } from "../../context/LanguageContext";
 import { useLearning } from "../../context/LearningContext";
+import { analyticsApi } from "../../services/api";
 import { analyticsData } from "../../data/analyticsData";
 
-export function Analytics({ setPage }) {
+export function Analytics() {
   const { t, isFrench } = useLanguage();
   const { stats, examHistory } = useLearning();
   const [period, setPeriod] = useState("5months");
+  const [liveData, setLiveData] = useState(null);
+
+  useEffect(() => {
+    analyticsApi.dashboard()
+      .then((res) => {
+        if (res.data?.data) setLiveData(res.data.data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const displayScore     = liveData ? liveData.overall_score : stats.overallScore;
+  const displayReadiness = liveData ? liveData.exam_readiness : stats.examReadiness;
+  const displayStreak    = liveData ? liveData.study_streak : stats.studyStreak;
+  const displayHours     = liveData ? `${liveData.study_hours ?? 0} hrs` : "24.5 hrs";
+  const subjectBreakdown = liveData?.subject_progress?.length
+    ? liveData.subject_progress.map((s) => ({
+        subject: isFrench ? (s.name_fr || s.name_en) : s.name_en,
+        score: s.value ?? 0,
+        color: s.color || "#3478f6",
+        questionsCount: liveData.completed_exams_count || 0,
+      }))
+    : analyticsData.subjectBreakdown;
 
   return (
     <section className="page-section">
@@ -61,8 +84,8 @@ export function Analytics({ setPage }) {
           </div>
           <div>
             <small>{t("dashboard.stats.overallScore")}</small>
-            <strong>{stats.overallScore}%</strong>
-            <span>+8% from last month</span>
+            <strong>{displayScore}%</strong>
+            <span>{liveData ? (isFrench ? "Données en direct" : "Live database score") : "+8% from last month"}</span>
           </div>
         </div>
 
@@ -72,7 +95,7 @@ export function Analytics({ setPage }) {
           </div>
           <div>
             <small>{t("dashboard.stats.examReadiness")}</small>
-            <strong>{stats.examReadiness}%</strong>
+            <strong>{displayReadiness}%</strong>
             <span style={{ color: "#10b981" }}>Predictive Diagnostic</span>
           </div>
         </div>
@@ -83,7 +106,7 @@ export function Analytics({ setPage }) {
           </div>
           <div>
             <small>{t("dashboard.stats.studyStreak")}</small>
-            <strong>{stats.studyStreak} {isFrench ? "jours" : "days"}</strong>
+            <strong>{displayStreak} {isFrench ? "jours" : "days"}</strong>
             <span style={{ color: "#f59e0b" }}>Consistent practice</span>
           </div>
         </div>
@@ -94,8 +117,8 @@ export function Analytics({ setPage }) {
           </div>
           <div>
             <small>Study Time</small>
-            <strong>24.5 hrs</strong>
-            <span style={{ color: "#7c6cdb" }}>This month</span>
+            <strong>{displayHours}</strong>
+            <span style={{ color: "#7c6cdb" }}>Recorded sessions</span>
           </div>
         </div>
       </div>
@@ -208,12 +231,12 @@ export function Analytics({ setPage }) {
         </h3>
 
         <div style={{ display: "grid", gap: "16px" }}>
-          {analyticsData.subjectBreakdown.map((subj) => (
+          {subjectBreakdown.map((subj) => (
             <div key={subj.subject}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px", fontSize: "12px" }}>
                 <span style={{ fontWeight: 600, color: "#334155" }}>{subj.subject}</span>
                 <span style={{ fontWeight: 800, color: subj.color }}>
-                  {subj.score}% ({subj.questionsCount} questions solved)
+                  {subj.score}%
                 </span>
               </div>
               <div className="progress-track">

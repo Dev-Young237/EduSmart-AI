@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Network,
   Search,
@@ -15,22 +16,141 @@ import {
   ChevronRight,
   X,
   Layers,
-  GraduationCap
+  GraduationCap,
+  RefreshCw
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { useNotification } from "../../context/NotificationContext";
+import { masteryApi } from "../../services/api";
 import { masteryMapData } from "../../data/masteryMapData";
 import { MathRenderer } from "../../components/common/MathRenderer";
 import { Modal } from "../../components/common/Modal";
 
-export function KnowledgeMasteryMap({ setPage }) {
-  const { t, isFrench } = useLanguage();
+const SUBJECT_ICONS = {
+  mathematics: "∑",
+  physics:     "⚛",
+  biology:     "🧬",
+  chemistry:   "⚗",
+};
 
+function mergeBackendMastery(localSubjects, apiSubjects) {
+  if (!Array.isArray(apiSubjects) || apiSubjects.length === 0) return localSubjects;
+
+  // Build lookup of backend topics by normalized title & subject slug
+  const apiBySubjectSlug = {};
+  const apiTopicByTitle = {};
+
+  apiSubjects.forEach((subj) => {
+    apiBySubjectSlug[subj.slug] = subj;
+    subj.chapters?.forEach((chap) => {
+      chap.topics?.forEach((top) => {
+        if (top.name_en) apiTopicByTitle[top.name_en.toLowerCase()] = top;
+        if (top.name_fr) apiTopicByTitle[top.name_fr.toLowerCase()] = top;
+      });
+    });
+  });
+
+  return localSubjects.map((subj) => {
+    const slugGuess = subj.subjectId === "subj_math"
+      ? "mathematics"
+      : subj.subjectId === "subj_phys"
+      ? "physics"
+      : subj.subjectId === "subj_bio"
+      ? "biology"
+      : subj.subjectId.replace("subj_", "");
+    const apiSubj = apiBySubjectSlug[slugGuess];
+
+    const updatedChapters = subj.chapters.map((chap) => ({
+      ...chap,
+      topics: chap.topics.map((top) => ({
+        ...top,
+        concepts: top.concepts.map((con) => {
+          const match = apiTopicByTitle[con.title.toLowerCase()];
+          if (!match) return con;
+          // Only override static score once student has studied or recorded attempts on backend
+          const hasAttempts = match.attempts > 0 || match.mastery_score > 0;
+          return {
+            ...con,
+            backendTopicId: match.id,
+            score: hasAttempts ? match.mastery_score : con.score,
+            state: hasAttempts ? (match.ui_state === "not_started" ? "needs_work" : match.ui_state) : con.state,
+          };
+        }),
+      })),
+    }));
+
+    return {
+      ...subj,
+      overallMastery: apiSubj && apiSubj.overall_mastery > 0 ? apiSubj.overall_mastery : subj.overallMastery,
+      chapters: updatedChapters,
+    };
+  });
+}
+
+export function KnowledgeMasteryMap() {
+  const navigate = useNavigate();
+  const { t, isFrench } = useLanguage();
+  const { showToast } = useNotification();
+
+  const [subjects, setSubjects] = useState(masteryMapData);
   const [activeSubjectId, setActiveSubjectId] = useState(masteryMapData[0].subjectId);
   const [filterState, setFilterState] = useState("all"); // 'all' | 'mastered' | 'learning' | 'needs_work'
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedConcept, setSelectedConcept] = useState(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
 
-  const currentSubject = masteryMapData.find((s) => s.subjectId === activeSubjectId) || masteryMapData[0];
+  const loadMastery = useCallback(async () => {
+    setIsSyncing(true);
+    try {
+      const res = await masteryApi.list();
+      const apiSubjects = res.data?.data?.subjects || [];
+      setSubjects(mergeBackendMastery(masteryMapData, apiSubjects));
+    } catch {
+      // Offline / demo fallback
+    } finally {
+      setIsSyncing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMastery();
+  }, [loadMastery]);
+
+  const handleUpdateMastery = async (concept, newScore) => {
+    const nextState = newScore >= 80 ? "mastered" : newScore >= 50 ? "learning" : "needs_work";
+
+    if (concept.backendTopicId) {
+      setUpdatingId(concept.id);
+      try {
+        await masteryApi.updateTopic(concept.backendTopicId, { score: newScore });
+        await loadMastery();
+        showToast(isFrench ? "Maîtrise enregistrée !" : "Mastery score saved to your profile!");
+      } catch {
+        showToast(isFrench ? "Mode hors ligne — mis à jour localement" : "Updated locally", "warning");
+      } finally {
+        setUpdatingId(null);
+      }
+    }
+
+    setSubjects((prev) =>
+      prev.map((subj) => ({
+        ...subj,
+        chapters: subj.chapters.map((chap) => ({
+          ...chap,
+          topics: chap.topics.map((top) => ({
+            ...top,
+            concepts: top.concepts.map((con) =>
+              con.id === concept.id ? { ...con, score: newScore, state: nextState } : con
+            ),
+          })),
+        })),
+      }))
+    );
+    setSelectedConcept((prev) => (prev ? { ...prev, score: newScore, state: nextState } : null));
+  };
+
+  const currentSubject = subjects.find((s) => s.subjectId === activeSubjectId) || subjects[0];
 
   const filteredChapters = useMemo(() => {
     return currentSubject.chapters.map((chap) => {
@@ -100,7 +220,7 @@ export function KnowledgeMasteryMap({ setPage }) {
           marginBottom: "16px"
         }}
       >
-        {masteryMapData.map((subj) => {
+        {subjects.map((subj) => {
           const isActive = subj.subjectId === activeSubjectId;
           return (
             <button
@@ -215,11 +335,13 @@ export function KnowledgeMasteryMap({ setPage }) {
                     }}
                   >
                     {topic.concepts.map((concept) => {
-                      const stateColors = {
-                        mastered: { border: "#86efac", bg: "#f0fdf4", text: "#15803d", dot: "#10b981" },
-                        learning: { border: "#bfdbfe", bg: "#eff6ff", text: "#1d4ed8", dot: "#3478f6" },
-                        needs_work: { border: "#fed7aa", bg: "#fff7ed", text: "#c2410c", dot: "#f59e0b" }
-                      }[concept.state];
+                      const statePalette = {
+                        mastered:    { border: "#86efac", bg: "#f0fdf4", text: "#15803d", dot: "#10b981" },
+                        learning:    { border: "#bfdbfe", bg: "#eff6ff", text: "#1d4ed8", dot: "#3478f6" },
+                        needs_work:  { border: "#fed7aa", bg: "#fff7ed", text: "#c2410c", dot: "#f59e0b" },
+                        not_started: { border: "#e2e8f0", bg: "#f8fafc", text: "#475569", dot: "#94a3b8" },
+                      };
+                      const stateColors = statePalette[concept.state] || statePalette.learning;
 
                       return (
                         <div
@@ -377,6 +499,43 @@ export function KnowledgeMasteryMap({ setPage }) {
               {selectedConcept.desc}
             </p>
 
+            {/* Self-Assessment Mastery Update */}
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                disabled={updatingId === selectedConcept.id}
+                onClick={() => handleUpdateMastery(selectedConcept, 40)}
+                style={{
+                  flex: 1, padding: "8px 10px", borderRadius: "8px", fontSize: "11px", fontWeight: 700,
+                  border: "1px solid #fed7aa", background: "#fff7ed", color: "#c2410c", cursor: "pointer"
+                }}
+              >
+                Needs Review (40%)
+              </button>
+              <button
+                type="button"
+                disabled={updatingId === selectedConcept.id}
+                onClick={() => handleUpdateMastery(selectedConcept, 68)}
+                style={{
+                  flex: 1, padding: "8px 10px", borderRadius: "8px", fontSize: "11px", fontWeight: 700,
+                  border: "1px solid #bfdbfe", background: "#eff6ff", color: "#1d4ed8", cursor: "pointer"
+                }}
+              >
+                Practicing (68%)
+              </button>
+              <button
+                type="button"
+                disabled={updatingId === selectedConcept.id}
+                onClick={() => handleUpdateMastery(selectedConcept, 90)}
+                style={{
+                  flex: 1, padding: "8px 10px", borderRadius: "8px", fontSize: "11px", fontWeight: 700,
+                  border: "1px solid #86efac", background: "#f0fdf4", color: "#15803d", cursor: "pointer"
+                }}
+              >
+                Mastered (90%)
+              </button>
+            </div>
+
             {/* Recommended Learning Actions */}
             <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "14px" }}>
               <b style={{ fontSize: "12px", color: "#1e293b", display: "block", marginBottom: "10px" }}>
@@ -388,7 +547,7 @@ export function KnowledgeMasteryMap({ setPage }) {
                   className="btn-outline"
                   onClick={() => {
                     setSelectedConcept(null);
-                    setPage("Courses");
+                    navigate("/courses");
                   }}
                   style={{ justifyContent: "space-between", width: "100%", padding: "10px 14px" }}
                 >
@@ -403,7 +562,7 @@ export function KnowledgeMasteryMap({ setPage }) {
                   className="btn-outline"
                   onClick={() => {
                     setSelectedConcept(null);
-                    setPage("Exam Simulator");
+                    navigate("/exam-simulator");
                   }}
                   style={{ justifyContent: "space-between", width: "100%", padding: "10px 14px" }}
                 >
@@ -418,7 +577,7 @@ export function KnowledgeMasteryMap({ setPage }) {
                   className="btn-outline"
                   onClick={() => {
                     setSelectedConcept(null);
-                    setPage("AITutor");
+                    navigate("/ai-tutor");
                   }}
                   style={{ justifyContent: "space-between", width: "100%", padding: "10px 14px" }}
                 >

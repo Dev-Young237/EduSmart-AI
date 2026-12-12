@@ -93,9 +93,10 @@ export const aiApi = {
     api.post("/ai/chat", {
       message,
       conversation_id: options.conversationId || null,
-      subject:  options.subject  || null,
-      topic:    options.topic    || null,
-      language: options.language || "en",
+      subject:     options.subject     || null,
+      topic:       options.topic       || null,
+      language:    options.language    || "en",
+      weak_topics: options.weakTopics  || undefined,
     }),
   conversations:      ()   => api.get("/ai/conversations"),
   conversation:       (id) => api.get(`/ai/conversations/${id}`),
@@ -147,4 +148,30 @@ export const adminApi = {
   createAdmin: (data)         => api.post("/admin/admins", data),
   revokeAdmin: (id)           => api.delete(`/admin/admins/${id}`),
   aiUsage:     ()             => api.get("/admin/ai/usage"),
+  stats:       ()             => api.get("/admin/stats"),
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 05: Knowledge Mastery, Exam Simulator, Revision Plan & Analytics
+// ─────────────────────────────────────────────────────────────────────────────
+export const masteryApi = {
+  list:        ()              => api.get("/mastery"),
+  weakTopics:  ()              => api.get("/mastery/weak-topics"),
+  updateTopic: (topicId, data) => api.post(`/mastery/${topicId}`, data),
+};
+
+export const examsApi = {
+  history: ()     => api.get("/exams/history"),
+  submit:  (data) => api.post("/exams/submit", data),
+};
+
+export const revisionApi = {
+  list:   ()     => api.get("/revision-plan"),
+  create: (data) => api.post("/revision-plan", data),
+  toggle: (id)   => api.patch(`/revision-plan/${id}/toggle`),
+  remove: (id)   => api.delete(`/revision-plan/${id}`),
+};
+
+export const analyticsApi = {
+  dashboard: () => api.get("/analytics/dashboard"),
 };

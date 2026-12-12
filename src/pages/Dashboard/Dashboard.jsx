@@ -21,6 +21,7 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { useLearning } from "../../context/LearningContext";
+import { analyticsApi } from "../../services/api";
 import { coursesData } from "../../data/coursesData";
 
 // ── Demo data fallback — shown when backend is not yet live ──────────
@@ -44,35 +45,53 @@ export function Dashboard() {
   const { tasks, stats, toggleTask } = useLearning();
 
   // ── API-ready state (populated from backend when live) ────────────────
-  const [apiStats, setApiStats]   = useState(null);  // null = use context stats
+  const [apiStats, setApiStats]       = useState(null);  // null = use context stats
+  const [apiSubjects, setApiSubjects] = useState(null);
+  const [weakTopics, setWeakTopics]   = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [usingDemo, setUsingDemo] = useState(true);
+  const [usingDemo, setUsingDemo]     = useState(false);
 
-  // When backend is live, fetch real user progress stats on mount
-  useEffect(() => {
-    // We intentionally do NOT throw if backend is offline in demo mode.
-    // Once VITE_API_BASE_URL is set and backend is deployed, this will auto-activate.
-    const fetchStats = async () => {
-      try {
-        // userApi.me() was already called on mount by AuthContext.
-        // Additional analytics endpoint can be called here in Phase 05.
-        // For now, mark as demo if no backend stats available.
-        setUsingDemo(true);
-      } catch {
-        setUsingDemo(true);
+  const fetchStats = async () => {
+    try {
+      const res = await analyticsApi.dashboard();
+      const d = res.data?.data;
+      if (d) {
+        setApiStats({
+          overallScore:   d.overall_score ?? 0,
+          examReadiness:  d.exam_readiness ?? 0,
+          studyStreak:    d.study_streak ?? 0,
+          learningPoints: d.learning_points ?? 0,
+        });
+        if (Array.isArray(d.subject_progress) && d.subject_progress.length > 0) {
+          setApiSubjects(d.subject_progress);
+        }
+        setWeakTopics(d.weak_topics || []);
+        setUsingDemo(false);
+        return;
       }
-    };
+      setUsingDemo(true);
+    } catch {
+      setUsingDemo(true);
+    }
+  };
+
+  useEffect(() => {
     fetchStats();
   }, []);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    // Will call backend in Phase 05 — for now just visual feedback
-    await new Promise(r => setTimeout(r, 800));
+    await fetchStats();
     setIsRefreshing(false);
   };
 
-  const progressSubjects = isFrench ? DEMO_PROGRESS_SUBJECTS_FR : DEMO_PROGRESS_SUBJECTS_EN;
+  const progressSubjects = apiSubjects
+    ? apiSubjects.map((s) => ({
+        name:  isFrench ? (s.name_fr || s.name_en) : s.name_en,
+        value: s.value ?? 0,
+        color: s.color || "#3478f6",
+      }))
+    : (isFrench ? DEMO_PROGRESS_SUBJECTS_FR : DEMO_PROGRESS_SUBJECTS_EN);
   const displayStats = apiStats || stats;
   const recentCourses = coursesData.slice(0, 3);
 
@@ -199,7 +218,11 @@ export function Dashboard() {
             </span>
           </b>
           <p style={{ margin: "4px 0 0", fontSize: "11px", color: "#3b82f6", lineHeight: 1.5 }}>
-            {t("dashboard.aiInsightsText")}
+            {weakTopics.length > 0
+              ? (isFrench
+                  ? `Sujets prioritaires détectés (${weakTopics.map(w => w.name_fr || w.name_en).join(", ")}). Pratiquez-les avec le Tuteur IA pour augmenter votre score.`
+                  : `Weak topics detected: ${weakTopics.map(w => w.name_en).join(", ")}. Practice these with the AI Tutor to boost your exam readiness.`)
+              : t("dashboard.aiInsightsText")}
           </p>
         </div>
         <button

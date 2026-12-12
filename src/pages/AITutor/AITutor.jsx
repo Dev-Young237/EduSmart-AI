@@ -15,12 +15,15 @@ import {
   FileText,
   UploadCloud,
   X,
-  AlertCircle
+  AlertCircle,
+  MessageSquare,
+  Trash2,
+  Target
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNotification } from "../../context/NotificationContext";
-import { aiApi } from "../../services/api";
+import { aiApi, masteryApi } from "../../services/api";
 import { MathRenderer } from "../../components/common/MathRenderer";
 import { Modal } from "../../components/common/Modal";
 
@@ -47,8 +50,59 @@ export function AITutor() {
   const [isAttachOpen, setIsAttachOpen] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState([]);
   const [streamingText, setStreamingText] = useState("");
+  const [conversationId, setConversationId] = useState(() => {
+    const saved = localStorage.getItem("edusmart_active_conversation_id");
+    return saved ? Number(saved) : null;
+  });
+  const [conversationsList, setConversationsList] = useState([]);
+  const [weakTopics, setWeakTopics] = useState([]);
 
   const messagesEndRef = useRef(null);
+
+  const loadConversations = async () => {
+    try {
+      const res = await aiApi.conversations();
+      setConversationsList(res.data?.data || []);
+    } catch {
+      // Offline / demo mode — leave list empty
+    }
+  };
+
+  const loadConversationMessages = async (id) => {
+    if (!id) return;
+    try {
+      const res = await aiApi.conversation(id);
+      const conv = res.data?.data;
+      if (conv?.messages?.length) {
+        setMessages(
+          conv.messages.map((m) => ({
+            id:     `db_${m.id}`,
+            from:   m.role === "user" ? "user" : "ai",
+            text:   m.content,
+            source: m.tokens ? `Tokens: ${m.tokens}` : undefined,
+          }))
+        );
+        setConversationId(conv.id);
+        localStorage.setItem("edusmart_active_conversation_id", String(conv.id));
+      }
+    } catch {
+      localStorage.removeItem("edusmart_active_conversation_id");
+      setConversationId(null);
+    }
+  };
+
+  useEffect(() => {
+    loadConversations();
+    if (conversationId) {
+      loadConversationMessages(conversationId);
+    }
+    masteryApi.weakTopics()
+      .then((res) => {
+        const list = res.data?.data || [];
+        setWeakTopics(list.map((w) => (isFrench ? (w.name_fr || w.name_en) : w.name_en)).filter(Boolean));
+      })
+      .catch(() => {});
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -81,10 +135,17 @@ export function AITutor() {
       const res = await aiApi.chat(text, {
         subject,
         language,
-        conversationId: null, // future: persist conversation IDs
+        conversationId,
+        weakTopics: weakTopics.length > 0 ? weakTopics : undefined,
       });
 
       const aiResponse = res.data?.data;
+
+      if (aiResponse?.conversation_id) {
+        setConversationId(aiResponse.conversation_id);
+        localStorage.setItem("edusmart_active_conversation_id", String(aiResponse.conversation_id));
+        loadConversations();
+      }
 
       setMessages((prev) => [
         ...prev,
@@ -96,15 +157,18 @@ export function AITutor() {
         }
       ]);
     } catch (err) {
+      const serverMsg = err?.message;
       setMessages((prev) => [
         ...prev,
         {
           id: "ai_err_" + Date.now(),
           from: "ai",
           isError: true,
-          text: isFrench
-            ? "Une erreur temporaire est survenue lors du traitement de votre question. Veuillez réessayer."
-            : "A temporary error occurred while processing your request. Please try again."
+          text: serverMsg && !serverMsg.toLowerCase().includes("network")
+            ? serverMsg
+            : (isFrench
+                ? "Une erreur temporaire est survenue lors du traitement de votre question. Veuillez réessayer."
+                : "A temporary error occurred while processing your request. Please try again.")
         }
       ]);
     } finally {
@@ -122,6 +186,8 @@ export function AITutor() {
   };
 
   const handleClearChat = () => {
+    setConversationId(null);
+    localStorage.removeItem("edusmart_active_conversation_id");
     setMessages([
       {
         id: "msg_reset_" + Date.now(),
@@ -466,6 +532,98 @@ export function AITutor() {
             <h3>{t("tutor.studyTipHeadline")}</h3>
             <p>{t("tutor.studyTipText")}</p>
           </div>
+
+          {weakTopics.length > 0 && (
+            <div className="panel">
+              <h3>
+                <Target size={16} style={{ color: "#f59e0b" }} />
+                <span>{isFrench ? "Points à renforcer" : "Adaptive Focus"}</span>
+              </h3>
+              <p style={{ marginBottom: "10px" }}>
+                {isFrench
+                  ? "Le Tuteur IA adapte ses explications à vos sujets faibles :"
+                  : "AI Tutor automatically adapts explanations to your weak topics:"}
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                {weakTopics.map((topic, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleSend(isFrench ? `Explique-moi : ${topic}` : `Explain and quiz me on: ${topic}`)}
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      padding: "5px 9px",
+                      borderRadius: "999px",
+                      border: "1px solid #fde68a",
+                      background: "#fffbeb",
+                      color: "#b45309",
+                      cursor: "pointer"
+                    }}
+                  >
+                    {topic}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {conversationsList.length > 0 && (
+            <div className="panel">
+              <h3>
+                <MessageSquare size={16} />
+                <span>{isFrench ? "Historique récent" : "Saved Conversations"}</span>
+              </h3>
+              <div style={{ display: "grid", gap: "6px", marginTop: "10px" }}>
+                {conversationsList.slice(0, 5).map((conv) => (
+                  <div
+                    key={conv.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      padding: "6px 8px",
+                      borderRadius: "8px",
+                      background: conversationId === conv.id ? "#eff6ff" : "#f8fafc",
+                      border: conversationId === conv.id ? "1px solid #bfdbfe" : "1px solid #e2e8f0"
+                    }}
+                  >
+                    <button
+                      onClick={() => loadConversationMessages(conv.id)}
+                      style={{
+                        flex: 1,
+                        textAlign: "left",
+                        background: "none",
+                        border: "none",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        color: "#1e293b",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        cursor: "pointer"
+                      }}
+                      title={conv.title}
+                    >
+                      {conv.title || `Chat #${conv.id}`}
+                    </button>
+                    <button
+                      onClick={async () => {
+                        try {
+                          await aiApi.deleteConversation(conv.id);
+                          setConversationsList((prev) => prev.filter((c) => c.id !== conv.id));
+                          if (conversationId === conv.id) handleClearChat();
+                        } catch {}
+                      }}
+                      style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: "2px" }}
+                      title="Delete conversation"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   Users, TrendingUp, Cpu, BookOpen, FileText,
   Activity, AlertTriangle, CheckCircle2, Clock,
   ArrowUpRight, BarChart3, Globe, Zap
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { adminApi } from "../../services/api";
 
 const registrationData = [
   { month: "Jun", students: 12 }, { month: "Jul", students: 28 },
@@ -49,21 +50,47 @@ function StatCard({ icon: Icon, label, value, sub, color = "blue", trend }) {
 }
 
 export function SuperAdminOverview() {
+  const [liveStats, setLiveStats] = useState(null);
+
+  useEffect(() => {
+    adminApi.stats()
+      .then((res) => {
+        if (res.data?.data) setLiveStats(res.data.data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const activityItems = liveStats?.recent_users?.length
+    ? liveStats.recent_users.map((u) => ({
+        id: u.id,
+        text: `${u.name} (${u.email}) — ${u.role}${u.verified ? " · Verified" : " · Pending"}`,
+        time: u.created_at || "Recently",
+        icon: Users,
+        color: u.verified ? "green" : "amber",
+      }))
+    : recentActivity;
+
   return (
     <div className="sa-overview">
       <div className="sa-page-header">
         <h1 className="sa-page-title">Platform Overview</h1>
-        <p className="sa-page-subtitle">Real-time platform statistics and activity — data will connect to backend API.</p>
-        <span className="sa-demo-badge">⚠ Demo Data — Backend integration pending</span>
+        <p className="sa-page-subtitle">
+          {liveStats
+            ? "Live platform statistics connected to your Laravel database."
+            : "Real-time platform statistics and activity — data will connect to backend API."}
+        </p>
+        {!liveStats && (
+          <span className="sa-demo-badge">⚠ Demo Data — Backend integration pending</span>
+        )}
       </div>
 
       {/* KPI Cards */}
       <div className="sa-stats-grid">
-        <StatCard icon={Users}    label="Total Registered Users"  value="1,247"  sub="+240 this month"   color="blue"   trend={24} />
-        <StatCard icon={Activity} label="Active Students (30d)"   value="892"    sub="71.5% of users"    color="green"  trend={12} />
-        <StatCard icon={Cpu}      label="AI Requests (this week)" value="12,480" sub="Avg 1,780/day"      color="violet" trend={8}  />
-        <StatCard icon={BookOpen} label="Exams Completed"          value="3,614"  sub="All time"           color="amber"  trend={15} />
-        <StatCard icon={FileText} label="Past Papers Available"    value="6"      sub="Upload more via Academic Admin" color="blue" />
+        <StatCard icon={Users}    label="Total Registered Users"  value={liveStats ? String(liveStats.total_users) : "1,247"}  sub={liveStats ? `${liveStats.verified_users} verified` : "+240 this month"}   color="blue"   trend={24} />
+        <StatCard icon={Activity} label="Active Students (30d)"   value={liveStats ? String(liveStats.active_students) : "892"}    sub={liveStats ? "Registered student accounts" : "71.5% of users"}    color="green"  trend={12} />
+        <StatCard icon={Cpu}      label="AI Requests (total)"     value={liveStats ? String(liveStats.ai_requests) : "12,480"} sub={liveStats ? `${liveStats.total_tokens} tokens used` : "Avg 1,780/day"}      color="violet" trend={8}  />
+        <StatCard icon={BookOpen} label="Exams Completed"          value={liveStats ? String(liveStats.exams_completed) : "3,614"}  sub="All time"           color="amber"  trend={15} />
+        <StatCard icon={FileText} label="Past Papers Available"    value={liveStats ? String(liveStats.past_papers) : "6"}      sub="Upload more via Academic Admin" color="blue" />
         <StatCard icon={Globe}    label="Supported Exam Systems"   value="5"      sub="GCE O/A, BEPC, Prob, Bacc" color="green" />
       </div>
 
@@ -113,7 +140,7 @@ export function SuperAdminOverview() {
           <button className="sa-link">View all audit logs →</button>
         </div>
         <div className="sa-activity-list">
-          {recentActivity.map(item => {
+          {activityItems.map(item => {
             const Icon = item.icon;
             return (
               <div key={item.id} className="sa-activity-item">

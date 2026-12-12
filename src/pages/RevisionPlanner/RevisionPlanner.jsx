@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   CalendarDays,
   Plus,
@@ -18,13 +18,15 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { useLearning } from "../../context/LearningContext";
 import { useNotification } from "../../context/NotificationContext";
+import { revisionApi } from "../../services/api";
 import { Modal } from "../../components/common/Modal";
 
-export function RevisionPlanner({ setPage }) {
+export function RevisionPlanner() {
   const { t, isFrench } = useLanguage();
-  const { tasks, toggleTask, addTask, deleteTask } = useLearning();
+  const { tasks: localTasks, toggleTask: toggleLocalTask, addTask: addLocalTask, deleteTask: deleteLocalTask } = useLearning();
   const { showToast } = useNotification();
 
+  const [apiTasks, setApiTasks] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskSubject, setNewTaskSubject] = useState("Mathematics");
@@ -33,17 +35,83 @@ export function RevisionPlanner({ setPage }) {
 
   const [activeDayIndex, setActiveDayIndex] = useState(1); // 0=Mon, 1=Tue...
 
+  useEffect(() => {
+    revisionApi.list()
+      .then((res) => {
+        const list = res.data?.data;
+        if (Array.isArray(list)) {
+          setApiTasks(list.map((item) => ({
+            id:       item.id,
+            title:    item.title,
+            date:     item.scheduled_date || "Scheduled",
+            subject:  item.subject || "General",
+            priority: "medium",
+            done:     Boolean(item.done),
+            isRemote: true,
+          })));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const tasks = apiTasks !== null ? apiTasks : localTasks;
+
+  const toggleTask = async (id) => {
+    if (apiTasks !== null) {
+      setApiTasks((prev) => prev.map((tk) => (tk.id === id ? { ...tk, done: !tk.done } : tk)));
+      try {
+        await revisionApi.toggle(id);
+      } catch {}
+    } else {
+      toggleLocalTask(id);
+    }
+  };
+
+  const deleteTask = async (id) => {
+    if (apiTasks !== null) {
+      setApiTasks((prev) => prev.filter((tk) => tk.id !== id));
+      try {
+        await revisionApi.remove(id);
+      } catch {}
+    } else {
+      deleteLocalTask(id);
+    }
+  };
+
   const daysOfWeek = isFrench
     ? ["Lun 11", "Mar 12", "Mer 13", "Jeu 14", "Ven 15", "Sam 16", "Dim 17"]
     : ["Mon 11", "Tue 12", "Wed 13", "Thu 14", "Fri 15", "Sat 16", "Sun 17"];
 
-  const handleCreateTask = (e) => {
+  const handleCreateTask = async (e) => {
     e.preventDefault();
     if (!newTaskTitle.trim()) {
       showToast("Please enter a task title", "warning");
       return;
     }
-    addTask(newTaskTitle, newTaskSubject, newTaskPriority, newTaskDate);
+    if (apiTasks !== null) {
+      try {
+        const res = await revisionApi.create({
+          title:   newTaskTitle.trim(),
+          subject: newTaskSubject,
+        });
+        const created = res.data?.data;
+        if (created) {
+          setApiTasks((prev) => [{
+            id:       created.id,
+            title:    created.title,
+            date:     created.scheduled_date || "Today",
+            subject:  created.subject || newTaskSubject,
+            priority: newTaskPriority,
+            done:     false,
+            isRemote: true,
+          }, ...prev]);
+        }
+      } catch {
+        addLocalTask(newTaskTitle, newTaskSubject, newTaskPriority, newTaskDate);
+      }
+    } else {
+      addLocalTask(newTaskTitle, newTaskSubject, newTaskPriority, newTaskDate);
+    }
     showToast("Revision task added! +15 Learning Points.");
     setNewTaskTitle("");
     setIsModalOpen(false);

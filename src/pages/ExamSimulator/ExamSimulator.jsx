@@ -20,6 +20,7 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { useLearning } from "../../context/LearningContext";
 import { useNotification } from "../../context/NotificationContext";
+import { examsApi } from "../../services/api";
 import { examSimulations } from "../../data/examSimulatorData";
 import { MathRenderer } from "../../components/common/MathRenderer";
 import { Modal } from "../../components/common/Modal";
@@ -128,7 +129,23 @@ export function ExamSimulator({ setPage }) {
       grade: result.grade
     });
 
-    showToast("Examination submitted! Your results have been calculated.");
+    // Persist to Laravel backend & update topic mastery
+    const timeTaken = Math.max(0, currentExam.durationSeconds - secondsRemaining);
+    const correctCount = result.questionsBreakdown.filter((q) => q.isCorrect).length;
+    examsApi.submit({
+      subject_name:       currentExam.subject,
+      exam_system:        currentExam.exam || "GCE O Level",
+      total_questions:    currentExam.questions.length,
+      answered:           answeredCount,
+      correct:            correctCount,
+      score_percent:      result.percentage,
+      time_taken_seconds: timeTaken,
+      time_limit_seconds: currentExam.durationSeconds,
+    }).catch(() => {
+      // Offline / demo mode — result already stored locally
+    });
+
+    showToast("Examination submitted! Your results have been saved.");
   };
 
   // Keep submitRef always pointing at the latest handleFinalSubmit to avoid stale closures in timer
