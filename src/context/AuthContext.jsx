@@ -227,48 +227,60 @@ export function AuthProvider({ children }) {
   }, []);
 
   // ── Switch Role Helper (Dev & Testing) ──────────────────────────────────────
-  const switchRole = useCallback((newRole) => {
-    const presets = {
-      student: {
-        id: "demo_student",
-        name: "Samuel Peniel",
-        email: "student@edusmart.cm",
-        role: "student",
-        education_system: "Anglophone",
-        level: "GCE O Level",
-        school: "GBHS Bamenda",
-        is_demo: true,
-      },
-      academic_admin: {
-        id: "demo_academic_admin",
-        name: "Academic Admin",
-        email: "academic@edusmart.cm",
-        role: "academic_admin",
-        education_system: "Anglophone",
-        level: "GCE A Level",
-        school: "MINESEC Academic Directorate",
-        is_demo: true,
-      },
-      super_admin: {
-        id: "demo_super_admin",
-        name: "Super Admin",
-        email: "admin@edusmart.cm",
-        role: "super_admin",
-        education_system: "Anglophone",
-        level: "Platform Lead",
-        school: "EduSmart AI Core Team",
-        is_demo: true,
-      },
+  const switchRole = useCallback(async (newRole) => {
+    const emailMap = {
+      student:        "student@edusmart.cm",
+      academic_admin: "academic@edusmart.cm",
+      super_admin:    "admin@edusmart.cm",
     };
-    const userToSet = presets[newRole] || presets.student;
-    localStorage.setItem(TOKEN_KEY, "edusmart-demo-token");
-    localStorage.setItem(USER_KEY,  JSON.stringify(userToSet));
-    localStorage.setItem(AUTH_KEY,  "true");
-    setUser(userToSet);
-    setIsAuthenticated(true);
-    closeAuthModal();
-    return userToSet;
-  }, []);
+    const targetEmail = emailMap[newRole] || emailMap.student;
+
+    try {
+      const res = await login(targetEmail, "EduSmart@2026!");
+      return { role: res.role || newRole };
+    } catch {
+      const presets = {
+        student: {
+          id: "demo_student",
+          name: "Samuel Peniel",
+          email: "student@edusmart.cm",
+          role: "student",
+          education_system: "Anglophone",
+          level: "GCE O Level",
+          school: "GBHS Bamenda",
+          is_demo: true,
+        },
+        academic_admin: {
+          id: "demo_academic_admin",
+          name: "Academic Admin",
+          email: "academic@edusmart.cm",
+          role: "academic_admin",
+          education_system: "Anglophone",
+          level: "GCE A Level",
+          school: "MINESEC Academic Directorate",
+          is_demo: true,
+        },
+        super_admin: {
+          id: "demo_super_admin",
+          name: "Super Admin",
+          email: "admin@edusmart.cm",
+          role: "super_admin",
+          education_system: "Anglophone",
+          level: "Platform Lead",
+          school: "EduSmart AI Core Team",
+          is_demo: true,
+        },
+      };
+      const userToSet = presets[newRole] || presets.student;
+      localStorage.setItem(TOKEN_KEY, "edusmart-demo-token");
+      localStorage.setItem(USER_KEY,  JSON.stringify(userToSet));
+      localStorage.setItem(AUTH_KEY,  "true");
+      setUser(userToSet);
+      setIsAuthenticated(true);
+      closeAuthModal();
+      return userToSet;
+    }
+  }, [login]);
 
   // ── Auth Modal helpers ────────────────────────────────────────────────────────
   const openAuthModal  = (view = "login") => setAuthModal({ isOpen: true, view });

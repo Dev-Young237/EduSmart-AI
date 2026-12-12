@@ -82,9 +82,9 @@ export function Topbar({ setMobileOpen }) {
         {/* Dashboard Switcher */}
         <select
           value={user?.role || "student"}
-          onChange={(e) => {
+          onChange={async (e) => {
             const newRole = e.target.value;
-            switchRole(newRole);
+            await switchRole(newRole);
             if (newRole === "super_admin") navigate("/admin");
             else if (newRole === "academic_admin") navigate("/academic");
             else navigate("/dashboard");

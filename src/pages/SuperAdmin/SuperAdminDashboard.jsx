@@ -115,9 +115,9 @@ export function SuperAdminDashboard() {
           <div className="admin-topbar__right">
             <select
               value={user?.role || "super_admin"}
-              onChange={(e) => {
+              onChange={async (e) => {
                 const newRole = e.target.value;
-                switchRole(newRole);
+                await switchRole(newRole);
                 if (newRole === "super_admin") navigate("/admin");
                 else if (newRole === "academic_admin") navigate("/academic");
                 else navigate("/dashboard");

@@ -23,13 +23,21 @@ const STATUS_STYLES = {
 };
 
 function normalizeUser(u) {
+  const computedStatus = u.status
+    ? u.status
+    : u.is_suspended
+    ? "suspended"
+    : u.email_verified_at === null
+    ? "pending"
+    : "active";
+
   return {
     id:               u.id,
     name:             u.name,
     email:            u.email,
     education_system: u.education_system || u.system || "—",
     current_level:    u.current_level    || u.level  || "—",
-    status:           u.status           || "active",
+    status:           computedStatus,
     created_at:       (u.created_at || u.joined || "").slice(0, 10),
     exams_taken:      u.exams_taken      ?? u.exams   ?? 0,
     ai_requests:      u.ai_requests      ?? u.aiUsage ?? 0,
