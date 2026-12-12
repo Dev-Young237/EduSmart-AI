@@ -96,6 +96,7 @@ export const aiApi = {
       subject:     options.subject     || null,
       topic:       options.topic       || null,
       language:    options.language    || "en",
+      mode:        options.mode        || "auto",
       weak_topics: options.weakTopics  || undefined,
     }),
   conversations:      ()   => api.get("/ai/conversations"),

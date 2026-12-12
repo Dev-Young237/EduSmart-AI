@@ -33,6 +33,7 @@ export function AITutor() {
   const { showToast } = useNotification();
 
   const [subject, setSubject] = useState("Mathematics");
+  const [tutorMode, setTutorMode] = useState("auto");
   const [messages, setMessages] = useState([
     {
       id: "msg_init",
@@ -135,6 +136,7 @@ export function AITutor() {
       const res = await aiApi.chat(text, {
         subject,
         language,
+        mode: tutorMode,
         conversationId,
         weakTopics: weakTopics.length > 0 ? weakTopics : undefined,
       });
@@ -251,6 +253,26 @@ export function AITutor() {
             <option value="Biology">Biology / SVTEEHB</option>
             <option value="Chemistry">Chemistry / Chimie</option>
             <option value="General">General / All Subjects</option>
+          </select>
+
+          {/* Tutoring Mode Selector (Auto / Step-by-Step / Guided Hints) */}
+          <select
+            value={tutorMode}
+            onChange={(e) => setTutorMode(e.target.value)}
+            aria-label={isFrench ? "Mode du tuteur" : "Tutoring mode"}
+            style={{
+              padding: "8px 12px",
+              borderRadius: "8px",
+              border: "1px solid #cbd5e1",
+              backgroundColor: "#ffffff",
+              fontSize: "11px",
+              fontWeight: 700,
+              color: "#334155"
+            }}
+          >
+            <option value="auto">{isFrench ? "Mode : Auto" : "Mode: Auto"}</option>
+            <option value="step_by_step">{isFrench ? "Résolution étape par étape" : "Step-by-Step Solution"}</option>
+            <option value="guided">{isFrench ? "Indices guidés" : "Guided Hints"}</option>
           </select>
 
           <button
