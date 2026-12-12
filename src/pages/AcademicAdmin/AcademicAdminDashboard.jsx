@@ -126,6 +126,29 @@ export function AcademicAdminDashboard() {
             <div className="admin-avatar admin-avatar--teal admin-avatar--sm">
               {user?.name?.split(" ").map(n => n[0]).join("").slice(0,2) || "AA"}
             </div>
+            <button
+              onClick={async () => {
+                await logout();
+                navigate("/");
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                fontSize: "11px",
+                fontWeight: 700,
+                color: "#dc2626",
+                background: "#fef2f2",
+                padding: "6px 10px",
+                borderRadius: "7px",
+                border: "1px solid #fecaca",
+                cursor: "pointer"
+              }}
+              title="Sign out"
+            >
+              <LogOut size={14} />
+              <span>Sign out</span>
+            </button>
           </div>
         </header>
         <main className="admin-content">{renderPage()}</main>

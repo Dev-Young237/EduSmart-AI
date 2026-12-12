@@ -157,28 +157,50 @@ export function AuthProvider({ children }) {
   const verifyAccount = useCallback(async (code) => {
     const pendingEmail = localStorage.getItem("edusmart_pending_email") || "student@edusmart.cm";
     const pendingName  = localStorage.getItem("edusmart_pending_name")  || "Samuel Peniel";
-    localStorage.removeItem("edusmart_pending_email");
-    localStorage.removeItem("edusmart_pending_name");
 
-    const demoUser = {
-      id: "std_demo_" + Math.random().toString(36).substr(2, 7),
-      name: pendingName,
-      email: pendingEmail,
-      role: "student",
-      education_system: "Anglophone",
-      level: "GCE O Level",
-      school: "GBHS Bamenda",
-      is_demo: true,
-    };
+    try {
+      const res  = await authApi.verifyEmail({ email: pendingEmail, code });
+      const data = res.data?.data;
 
-    localStorage.setItem(TOKEN_KEY, "edusmart-demo-token");
-    localStorage.setItem(USER_KEY,  JSON.stringify(demoUser));
-    localStorage.setItem(AUTH_KEY,  "true");
+      localStorage.removeItem("edusmart_pending_email");
+      localStorage.removeItem("edusmart_pending_name");
 
-    setUser(demoUser);
-    setIsAuthenticated(true);
-    closeAuthModal();
-    return { success: true, role: "student" };
+      localStorage.setItem(TOKEN_KEY, data.token);
+      localStorage.setItem(USER_KEY,  JSON.stringify(data.user));
+      localStorage.setItem(AUTH_KEY,  "true");
+
+      setUser(data.user);
+      setIsAuthenticated(true);
+      closeAuthModal();
+      return { success: true, role: data.user?.role || "student" };
+    } catch (err) {
+      // Offline / backend unreachable fallback
+      if (!err?.status || err?.status >= 500 || err?.message?.toLowerCase().includes("network")) {
+        localStorage.removeItem("edusmart_pending_email");
+        localStorage.removeItem("edusmart_pending_name");
+
+        const demoUser = {
+          id: "std_demo_" + Math.random().toString(36).substr(2, 7),
+          name: pendingName,
+          email: pendingEmail,
+          role: "student",
+          education_system: "Anglophone",
+          level: "GCE O Level",
+          school: "GBHS Bamenda",
+          is_demo: true,
+        };
+
+        localStorage.setItem(TOKEN_KEY, "edusmart-demo-token");
+        localStorage.setItem(USER_KEY,  JSON.stringify(demoUser));
+        localStorage.setItem(AUTH_KEY,  "true");
+
+        setUser(demoUser);
+        setIsAuthenticated(true);
+        closeAuthModal();
+        return { success: true, role: "student", isDemo: true };
+      }
+      throw err;
+    }
   }, []);
 
   // ── Logout ────────────────────────────────────────────────────────────────────

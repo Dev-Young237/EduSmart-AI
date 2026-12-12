@@ -4,7 +4,8 @@ import {
   ChevronRight,
   Languages,
   Bell,
-  Globe
+  Globe,
+  LogOut
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
@@ -26,7 +27,7 @@ const PATH_LABELS = {
 
 export function Topbar({ setMobileOpen }) {
   const { language, setLanguage, t } = useLanguage();
-  const { user, switchRole } = useAuth();
+  const { user, switchRole, logout } = useAuth();
   const { unreadCount, setIsDrawerOpen } = useNotification();
   const navigate = useNavigate();
   const location = useLocation();
@@ -167,6 +168,31 @@ export function Topbar({ setMobileOpen }) {
             <small>{user?.level || "Student"}</small>
           </div>
         </div>
+
+        {/* Sign Out Button */}
+        <button
+          onClick={async () => {
+            await logout();
+            navigate("/");
+          }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            fontSize: "11px",
+            fontWeight: 700,
+            color: "#dc2626",
+            background: "#fef2f2",
+            padding: "6px 11px",
+            borderRadius: "8px",
+            border: "1px solid #fecaca",
+            cursor: "pointer"
+          }}
+          title={t("nav.logout")}
+        >
+          <LogOut size={14} />
+          <span>{t("nav.logout")}</span>
+        </button>
       </div>
     </header>
   );

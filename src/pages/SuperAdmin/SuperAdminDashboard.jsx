@@ -146,6 +146,29 @@ export function SuperAdminDashboard() {
             <div className="admin-avatar admin-avatar--red admin-avatar--sm">
               {user?.initials || "SA"}
             </div>
+            <button
+              onClick={async () => {
+                await logout();
+                navigate("/");
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                fontSize: "11px",
+                fontWeight: 700,
+                color: "#dc2626",
+                background: "#fef2f2",
+                padding: "6px 10px",
+                borderRadius: "7px",
+                border: "1px solid #fecaca",
+                cursor: "pointer"
+              }}
+              title="Sign out"
+            >
+              <LogOut size={14} />
+              <span>Sign out</span>
+            </button>
           </div>
         </header>
 

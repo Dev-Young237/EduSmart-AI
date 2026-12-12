@@ -14,7 +14,8 @@ import {
   ChevronDown,
   Play,
   Star,
-  GraduationCap
+  GraduationCap,
+  LogOut
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
@@ -22,7 +23,7 @@ import { MathRenderer } from "../../components/common/MathRenderer";
 
 export function LandingPage({ onEnterApp }) {
   const { t, language, setLanguage } = useLanguage();
-  const { openAuthModal, isAuthenticated } = useAuth();
+  const { openAuthModal, isAuthenticated, logout } = useAuth();
   const [openFaq, setOpenFaq] = useState(0);
 
   const testimonials = t("landing.testimonials") || [];
@@ -149,24 +150,46 @@ export function LandingPage({ onEnterApp }) {
             </div>
 
             {isAuthenticated ? (
-              <button
-                onClick={() => onEnterApp("/dashboard")}
-                style={{
-                  backgroundColor: "#3478f6",
-                  color: "#ffffff",
-                  padding: "10px 18px",
-                  borderRadius: "9px",
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  boxShadow: "0 4px 12px rgba(52, 120, 246, 0.25)"
-                }}
-              >
-                <span>Go to Student Space</span>
-                <ArrowRight size={14} />
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <button
+                  onClick={() => onEnterApp("/dashboard")}
+                  style={{
+                    backgroundColor: "#3478f6",
+                    color: "#ffffff",
+                    padding: "10px 18px",
+                    borderRadius: "9px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    boxShadow: "0 4px 12px rgba(52, 120, 246, 0.25)"
+                  }}
+                >
+                  <span>Go to Student Space</span>
+                  <ArrowRight size={14} />
+                </button>
+                <button
+                  onClick={logout}
+                  style={{
+                    backgroundColor: "#fef2f2",
+                    color: "#dc2626",
+                    border: "1px solid #fecaca",
+                    padding: "9px 14px",
+                    borderRadius: "9px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    cursor: "pointer"
+                  }}
+                  title={t("nav.logout")}
+                >
+                  <LogOut size={14} />
+                  <span>{t("nav.logout")}</span>
+                </button>
+              </div>
             ) : (
               <>
                 <button
