@@ -31,6 +31,16 @@
 
 .math-rendered-content {
   line-height: 1.65;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.katex {
+  max-width: 100%;
+}
+
+html, body {
+  overflow-x: clip;
 }
 
 .modal-backdrop {

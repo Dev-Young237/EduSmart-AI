@@ -555,7 +555,7 @@ export function LandingPage({ onEnterApp }) {
               alignItems: "center"
             }}
           >
-            <div>
+            <div style={{ minWidth: 0 }}>
               <span style={{ fontSize: "11px", fontWeight: 800, letterSpacing: "1.2px", color: "#7c6cdb" }}>
                 SIGNATURE ENGINE
               </span>
@@ -625,7 +625,9 @@ export function LandingPage({ onEnterApp }) {
                 border: "1px solid #e2e8f0",
                 borderRadius: "18px",
                 padding: "24px",
-                boxShadow: "0 15px 35px rgba(32, 53, 90, 0.08)"
+                boxShadow: "0 15px 35px rgba(32, 53, 90, 0.08)",
+                minWidth: 0,
+                overflow: "hidden"
               }}
             >
               <div
@@ -677,16 +679,19 @@ export function LandingPage({ onEnterApp }) {
                       border: "1px solid #e2e8f0",
                       display: "flex",
                       alignItems: "center",
-                      justifyContent: "space-between"
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      minWidth: 0
                     }}
                   >
-                    <div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <span
                           style={{
                             width: "8px",
                             height: "8px",
                             borderRadius: "50%",
+                            flexShrink: 0,
                             backgroundColor:
                               item.status === "mastered"
                                 ? "#10b981"
@@ -697,7 +702,7 @@ export function LandingPage({ onEnterApp }) {
                         />
                         <b style={{ fontSize: "12px", color: "#1e293b" }}>{item.name}</b>
                       </div>
-                      <div style={{ marginTop: "6px" }}>
+                      <div style={{ marginTop: "6px", overflowX: "auto", maxWidth: "100%" }}>
                         <MathRenderer content={`$${item.formula}$`} />
                       </div>
                     </div>
