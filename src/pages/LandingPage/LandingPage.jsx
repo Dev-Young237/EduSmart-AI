@@ -32,36 +32,7 @@ export function LandingPage({ onEnterApp }) {
   return (
     <div style={{ backgroundColor: "#f8fafc", color: "#14244a", minHeight: "100vh" }}>
       {/* Top Announcement Bar */}
-      <div
-        style={{
-          background: "linear-gradient(90deg, #1d4ed8, #3b82f6)",
-          color: "#ffffff",
-          textAlign: "center",
-          padding: "8px 16px",
-          fontSize: "12px",
-          fontWeight: 600,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "8px"
-        }}
-      >
-        <span>{t("landing.badge")}</span>
-        <span style={{ opacity: 0.7 }}>|</span>
-        <button
-          onClick={() => setLanguage(language === "en" ? "fr" : "en")}
-          style={{
-            background: "rgba(255, 255, 255, 0.2)",
-            color: "#ffffff",
-            padding: "2px 8px",
-            borderRadius: "4px",
-            fontSize: "11px",
-            fontWeight: 700
-          }}
-        >
-          {language === "en" ? "Passer au Français 🇨🇲" : "Switch to English 🇬🇧"}
-        </button>
-      </div>
+    
 
       {/* Public Header */}
       <header
